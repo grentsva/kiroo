@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { createBall } from "../items/toys/Ball";
-import { createCat } from "../characters/Cat";
+import { createCat } from "../characters/cat/Cat";
 import { GAME_HEIGHT, GAME_WIDTH, RENDER_SCALE } from "../config/gameSize";
 import { createMouse } from "../items/toys/Mouse";
 
@@ -12,6 +12,7 @@ export class LivingRoomScene extends Phaser.Scene {
   preload() {
     this.load.image("living-room", "/assets/rooms/living-room/background.png");
     this.load.image("cat", "/assets/characters/cat/cat-base.png");
+    this.load.image("cat-tail", "/assets/characters/cat/tail/cat-tail.png");
     this.load.image("iris", "/assets/characters/cat/eyes/cat-iris.png");
     this.load.image("pupil", "/assets/characters/cat/eyes/cat-pupil.png");
     this.load.image(
@@ -19,6 +20,10 @@ export class LivingRoomScene extends Phaser.Scene {
       "/assets/characters/cat/eyes/cat-eye-highlight.png",
     );
     this.load.image("cat-blink", "/assets/characters/cat/cat-blink.png");
+    this.load.image(
+      "cat-mouth-closed",
+      "/assets/characters/cat/mouth/cat-mouth-closed.png",
+    );
     this.load.image("ball", "/assets/items/toys/ball/ball.png");
     this.load.image("mouse-body", "/assets/items/toys/mouse/mouse-body.png");
     this.load.image("mouse-key", "/assets/items/toys/mouse/mouse-key.png");
@@ -33,7 +38,7 @@ export class LivingRoomScene extends Phaser.Scene {
 
     const { x, y } = RUG_CENTER;
     const cat = createCat(this, x, y);
-    createMouse(this, 255, y + 138, {
+    createMouse(this, 255, y + 128, {
       onStart: cat.lookAt,
       onStop: cat.clearLookTarget,
     });
