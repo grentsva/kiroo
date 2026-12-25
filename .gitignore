@@ -1,0 +1,26 @@
+# IDE
+.idea/
+*.iml
+
+# Dependencies
+node_modules/
+
+# Build
+dist/
+dist-ssr/
+
+# Cache and testing
+.vite/
+coverage/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
