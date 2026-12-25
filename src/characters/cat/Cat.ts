@@ -3,6 +3,7 @@ import { createPetEffects } from "../shared/PetEffects";
 import { bindPetGestures } from "../shared/PetGestures";
 import type { PetActivity, PetMouthState } from "../shared/PetState";
 import { createCatEyes } from "./CatEyes";
+import { createCatSounds } from "./CatSounds";
 import { createCatTail } from "./CatTail";
 
 const CAT_HEIGHT = 360;
@@ -41,7 +42,10 @@ export function createCat(scene: Phaser.Scene, x: number, y: number) {
 
   // Поглаживание имеет приоритет, но уже начатый прыжок завершается сам.
   let jump: Phaser.Tweens.Tween | undefined;
-  const gestures = bindPetGestures(scene, parts, react);
+  const sounds = createCatSounds(scene);
+  const gestures = bindPetGestures(scene, parts, () => {
+    if (startJump()) sounds.meow();
+  });
   function activity(): PetActivity {
     if (gestures.petting) return "petting";
     return jump ? "jumping" : "idle";
@@ -58,8 +62,8 @@ export function createCat(scene: Phaser.Scene, x: number, y: number) {
   cat.add(mouth);
   const effects = createPetEffects(scene, x, y - CAT_HEIGHT);
 
-  function react() {
-    if (!cat.active || activity() !== "idle") return;
+  function startJump() {
+    if (!cat.active || activity() !== "idle") return false;
     jump = scene.tweens.add({
       targets: cat,
       y: y - JUMP_HEIGHT,
@@ -70,6 +74,7 @@ export function createCat(scene: Phaser.Scene, x: number, y: number) {
         jump = undefined;
       },
     });
+    return true;
   }
 
   function updatePose(time: number, delta: number) {
@@ -80,6 +85,7 @@ export function createCat(scene: Phaser.Scene, x: number, y: number) {
     eyes.update(time, delta, current === "petting");
     updateTail(delta, current, eyes.watching);
     effects.update(time, current === "petting");
+    sounds.update(current === "petting", delta);
   }
 
   scene.events.on(Phaser.Scenes.Events.POST_UPDATE, updatePose);
@@ -89,7 +95,14 @@ export function createCat(scene: Phaser.Scene, x: number, y: number) {
     gestures.destroy();
     eyes.destroy();
     effects.destroy();
+    sounds.destroy();
     shadow.destroy();
   });
-  return { react, lookAt: eyes.lookAt, clearLookTarget: eyes.clearLookTarget };
+  return {
+    react() {
+      startJump();
+    },
+    lookAt: eyes.lookAt,
+    clearLookTarget: eyes.clearLookTarget,
+  };
 }

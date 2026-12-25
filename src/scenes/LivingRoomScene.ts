@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { createBall } from "../items/toys/Ball";
 import { createCat } from "../characters/cat/Cat";
+import { MEOW_KEYS } from "../characters/cat/CatSounds";
 import { GAME_HEIGHT, GAME_WIDTH, RENDER_SCALE } from "../config/gameSize";
 import { createMouse } from "../items/toys/Mouse";
 
@@ -10,6 +11,12 @@ const REACTION_COOLDOWN_MS = 1500;
 
 export class LivingRoomScene extends Phaser.Scene {
   preload() {
+    for (const key of [...MEOW_KEYS, "purr"]) {
+      this.load.audio(key, `/assets/audio/characters/cat/${key}.mp3`);
+    }
+    this.load.audio("ball-roll", "/assets/audio/items/toys/ball/roll.mp3");
+    this.load.audio("mouse-wind", "/assets/audio/items/toys/mouse/wind-up.mp3");
+    this.load.audio("mouse-run", "/assets/audio/items/toys/mouse/run.mp3");
     this.load.image("living-room", "/assets/rooms/living-room/background.png");
     this.load.image("cat", "/assets/characters/cat/cat-base.png");
     this.load.image("cat-tail", "/assets/characters/cat/tail/cat-tail.png");
@@ -30,6 +37,14 @@ export class LivingRoomScene extends Phaser.Scene {
   }
 
   create() {
+    // HTML5 Audio иначе возобновит даже остановленные при потере фокуса эффекты.
+    if (this.sound instanceof Phaser.Sound.HTML5AudioSoundManager) {
+      const pauseOnBlur = this.sound.pauseOnBlur;
+      this.sound.pauseOnBlur = false;
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+        this.sound.pauseOnBlur = pauseOnBlur;
+      });
+    }
     const centerX = GAME_WIDTH / 2;
     const centerY = GAME_HEIGHT / 2;
     this.cameras.main.setZoom(RENDER_SCALE).centerOn(centerX, centerY);

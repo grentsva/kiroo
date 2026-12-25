@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { createLoop } from "../../audio/effects";
 import { GAME_WIDTH } from "../../config/gameSize";
 
 const BALL_RADIUS = 35;
@@ -6,6 +7,12 @@ const BALL_TEXTURE_RADIUS = 460;
 const MAX_SPEED = 1250;
 const ROLL_FRICTION = 3.5;
 const RELEASE_PAUSE_MS = 100;
+const ROLL_VOLUME = 0.12;
+const ROLL_FADE_IN_MS = 100;
+const ROLL_FADE_OUT_MS = 180;
+const ROLL_START_SPEED = 35;
+const ROLL_FULL_SPEED = 700;
+const SPEED_FILTER_MS = 70;
 
 type BallEvents = {
   onGrab: (ball: Phaser.GameObjects.Image) => void;
@@ -40,6 +47,15 @@ export function createBall(
   let speed = 0;
   let dragging = false;
   let lastMove = 0;
+  const rolling = createLoop(
+    scene,
+    "ball-roll",
+    ROLL_VOLUME,
+    ROLL_FADE_IN_MS,
+    ROLL_FADE_OUT_MS,
+  );
+  let travelled = 0;
+  let audibleSpeed = 0;
 
   const move = (target: number) => {
     const x = Phaser.Math.Clamp(target, BALL_RADIUS, GAME_WIDTH - BALL_RADIUS);
@@ -47,6 +63,7 @@ export function createBall(
     const fromX = ball.x;
     ball.x = shadow.x = x;
     ball.rotation += distance / BALL_RADIUS;
+    travelled += Math.abs(distance);
     if (x !== target) speed = 0;
     if (distance !== 0) events.onMove(fromX, x);
   };
@@ -80,9 +97,23 @@ export function createBall(
     move(ball.x + distance);
     if (speed === 0) events.onStop(ball);
   };
-  scene.events.on(Phaser.Scenes.Events.UPDATE, roll);
+  function update(time: number, delta: number) {
+    roll(time, delta);
+    // Скорость ввода может сохраняться при удержании. Звучит только пройденный путь.
+    if (delta <= 0) return;
+    const speedSample = (travelled * 1000) / delta;
+    travelled = 0;
+    audibleSpeed +=
+      (speedSample - audibleSpeed) * (1 - Math.exp(-delta / SPEED_FILTER_MS));
+    rolling.update(
+      Phaser.Math.SmoothStep(audibleSpeed, ROLL_START_SPEED, ROLL_FULL_SPEED),
+      delta,
+    );
+  }
+  scene.events.on(Phaser.Scenes.Events.UPDATE, update);
   ball.once("destroy", () => {
-    scene.events.off(Phaser.Scenes.Events.UPDATE, roll);
+    scene.events.off(Phaser.Scenes.Events.UPDATE, update);
+    rolling.destroy();
     events.onStop(ball);
     shadow.destroy();
   });

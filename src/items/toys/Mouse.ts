@@ -1,7 +1,10 @@
 import Phaser from "phaser";
+import { createLoop, createOneShot } from "../../audio/effects";
 import { GAME_WIDTH } from "../../config/gameSize";
 
 const RUN_MS = 4000;
+const WIND_VOLUME = 0.25;
+const RUN_VOLUME = 0.15;
 const SPEED = 230;
 const BRAKE_MS = 800;
 const KEY_TURNS_PER_SECOND = 2;
@@ -63,6 +66,8 @@ export function createMouse(
   let keyAngle = 0;
   let settleFrom = 0;
   let settleRemaining = 0;
+  const wind = createOneShot(scene, ["mouse-wind"], WIND_VOLUME);
+  const running = createLoop(scene, "mouse-run", RUN_VOLUME);
 
   function updateKeyWidth() {
     key.scaleX =
@@ -74,6 +79,7 @@ export function createMouse(
     settleRemaining = 0;
     remaining = RUN_MS;
     events.onStart(mouse);
+    wind.play();
   });
 
   const run = (_time: number, delta: number) => {
@@ -99,6 +105,7 @@ export function createMouse(
     shadow.x = mouse.x;
     phase = (phase + step) % ROCK_PERIOD_MS;
     const strength = Math.min(1, remaining / BRAKE_MS);
+    running.update(strength, delta);
     mouse.angle =
       strength * ROCK_ANGLE * Math.sin((2 * Math.PI * phase) / ROCK_PERIOD_MS);
 
@@ -119,6 +126,8 @@ export function createMouse(
   scene.events.on(Phaser.Scenes.Events.UPDATE, run);
   mouse.once("destroy", () => {
     scene.events.off(Phaser.Scenes.Events.UPDATE, run);
+    wind.destroy();
+    running.destroy();
     events.onStop(mouse);
     shadow.destroy();
   });
