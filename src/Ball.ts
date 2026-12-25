@@ -1,0 +1,90 @@
+import Phaser from "phaser";
+
+const BALL_RADIUS = 35;
+const BALL_TEXTURE_RADIUS = 460;
+const MAX_SPEED = 1250;
+const ROLL_FRICTION = 3.5;
+const RELEASE_PAUSE_MS = 100;
+
+type BallEvents = {
+  onGrab: (ball: Phaser.GameObjects.Image) => void;
+  onStop: (ball: Phaser.GameObjects.Image) => void;
+  onMove: (fromX: number, toX: number) => void;
+};
+
+export function createBall(
+  scene: Phaser.Scene,
+  startX: number,
+  floorY: number,
+  events: BallEvents,
+) {
+  const { width } = scene.scale;
+  const shadow = scene.add.graphics().setPosition(startX, floorY);
+  shadow.fillStyle(0x693e40, 0.03);
+  for (let layer = 0; layer < 8; layer++) {
+    shadow.fillEllipse(0, 0, 78 - layer * 6, 17 - layer);
+  }
+
+  // Центр видимой части мяча с учётом прозрачных полей PNG.
+  const ball = scene.add.image(shadow.x, floorY - BALL_RADIUS, "ball");
+  ball
+    .setOrigin(617 / ball.width, 626 / ball.height)
+    .setScale(BALL_RADIUS / BALL_TEXTURE_RADIUS)
+    .setInteractive({
+      hitArea: new Phaser.Geom.Circle(617, 626, BALL_TEXTURE_RADIUS),
+      hitAreaCallback: Phaser.Geom.Circle.Contains,
+      draggable: true,
+      useHandCursor: true,
+    });
+
+  let speed = 0;
+  let dragging = false;
+  let lastMove = 0;
+
+  const move = (target: number) => {
+    const x = Phaser.Math.Clamp(target, BALL_RADIUS, width - BALL_RADIUS);
+    const distance = x - ball.x;
+    const fromX = ball.x;
+    ball.x = shadow.x = x;
+    ball.rotation += distance / BALL_RADIUS;
+    if (x !== target) speed = 0;
+    if (distance !== 0) events.onMove(fromX, x);
+  };
+
+  ball.on("dragstart", () => {
+    dragging = true;
+    events.onGrab(ball);
+    speed = 0;
+    lastMove = performance.now();
+  });
+  ball.on("drag", (_pointer: Phaser.Input.Pointer, x: number) => {
+    const now = performance.now();
+    const seconds = Math.max(now - lastMove, 8) / 1000;
+    speed = Phaser.Math.Clamp((x - ball.x) / seconds, -MAX_SPEED, MAX_SPEED);
+    lastMove = now;
+    move(x);
+  });
+  ball.on("dragend", () => {
+    dragging = false;
+    if (performance.now() - lastMove > RELEASE_PAUSE_MS) speed = 0;
+    if (speed === 0) events.onStop(ball);
+  });
+
+  const roll = (_time: number, delta: number) => {
+    if (dragging || speed === 0) return;
+    // Интегрируем экспоненциальное замедление независимо от частоты кадров.
+    const decay = Math.exp((-ROLL_FRICTION * delta) / 1000);
+    const distance = (speed * (1 - decay)) / ROLL_FRICTION;
+    speed *= decay;
+    if (Math.abs(speed) < 1) speed = 0;
+    move(ball.x + distance);
+    if (speed === 0) events.onStop(ball);
+  };
+  scene.events.on(Phaser.Scenes.Events.UPDATE, roll);
+  ball.once("destroy", () => {
+    scene.events.off(Phaser.Scenes.Events.UPDATE, roll);
+    events.onStop(ball);
+    shadow.destroy();
+  });
+  return ball;
+}
