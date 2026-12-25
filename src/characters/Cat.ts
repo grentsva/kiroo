@@ -2,7 +2,14 @@ import Phaser from "phaser";
 
 const CAT_HEIGHT = 360;
 const EYE_Y = 480;
-const IRIS_SCALE = 100 / 514;
+const IRIS_WIDTH = 100;
+const IRIS_HEIGHT = 125;
+const HIGHLIGHT = { x: 20, y: -32, size: 24 };
+const PUPIL_MIN = 0.65;
+const PUPIL_MAX = 0.90;
+const PUPIL_NEAR = 60;
+const PUPIL_FAR = 300;
+const PUPIL_TRANSITION_MS = 200;
 const GAZE_RANGE_X = 12;
 const GAZE_RANGE_Y = 8;
 const GAZE_HOLD_MS = 100;
@@ -38,14 +45,26 @@ export function createCat(scene: Phaser.Scene, x: number, y: number) {
     EYE_Y - body.displayOriginY,
   );
   cat.add(eyes);
+  const pupils: Phaser.GameObjects.Image[] = [];
+  let pupilSize = PUPIL_MIN;
   for (const centerX of [531, 837]) {
-    const iris = scene.add.image(centerX, 0, "iris");
-    // Центр непрозрачной области текстуры радужки.
-    iris
-      .setOrigin(594 / iris.width, 659 / iris.height)
-      .setScale(IRIS_SCALE)
-      .setFlipX(centerX < body.displayOriginX);
-    eyes.add(iris);
+    const left = centerX < body.displayOriginX;
+    const iris = scene.add
+      .image(centerX, 0, "iris")
+      .setDisplaySize(IRIS_WIDTH, IRIS_HEIGHT)
+      .setFlipX(left);
+    const pupil = scene.add
+      .image(centerX, 0, "pupil")
+      .setDisplaySize(IRIS_WIDTH * pupilSize, IRIS_HEIGHT * pupilSize);
+    const highlight = scene.add
+      .image(
+        centerX + (left ? HIGHLIGHT.x : -HIGHLIGHT.x),
+        HIGHLIGHT.y,
+        "highlight",
+      )
+      .setDisplaySize(HIGHLIGHT.size, HIGHLIGHT.size);
+    eyes.add([iris, pupil, highlight]);
+    pupils.push(pupil);
   }
 
   // Дыхание меняет только высоту относительно лап, прыжок — только координату Y.
@@ -99,6 +118,21 @@ export function createCat(scene: Phaser.Scene, x: number, y: number) {
   const restX = eyes.x;
   const restY = eyes.y;
   const look = (time: number, delta: number) => {
+    // Позиция лап в покое не зависит от дыхания и прыжка.
+    const distance = target
+      ? Math.hypot(target.x - x, target.y - y)
+      : PUPIL_FAR;
+    const proximity =
+      1 - Phaser.Math.SmoothStep(distance, PUPIL_NEAR, PUPIL_FAR);
+    const desired = PUPIL_MIN + (PUPIL_MAX - PUPIL_MIN) * proximity;
+    // За время перехода преодолеваем 95% разницы при любой частоте кадров.
+    pupilSize =
+      desired +
+      (pupilSize - desired) * Math.pow(0.05, delta / PUPIL_TRANSITION_MS);
+    for (const pupil of pupils) {
+      pupil.setDisplaySize(IRIS_WIDTH * pupilSize, IRIS_HEIGHT * pupilSize);
+    }
+
     if (!target && time < returnAt) return;
     const dx = target ? target.x - cat.x : 0;
     const dy = target ? target.y - (cat.y + restY * cat.scaleY) : 0;

@@ -1,7 +1,8 @@
 import Phaser from "phaser";
-import { createBall } from "./Ball";
-import { createCat } from "./Cat";
-import { createMouse } from "./Mouse";
+import { createBall } from "../items/toys/Ball";
+import { createCat } from "../characters/Cat";
+import { GAME_HEIGHT, GAME_WIDTH, RENDER_SCALE } from "../config/gameSize";
+import { createMouse } from "../items/toys/Mouse";
 
 const RUG_CENTER = { x: 506, y: 608 };
 const REACTION_DISTANCE = 155;
@@ -11,16 +12,24 @@ export class LivingRoomScene extends Phaser.Scene {
   preload() {
     this.load.image("living-room", "/assets/rooms/living-room/background.png");
     this.load.image("cat", "/assets/characters/cat/cat-base.png");
-    this.load.image("iris", "/assets/characters/cat/cat-iris.png");
+    this.load.image("iris", "/assets/characters/cat/eyes/cat-iris.png");
+    this.load.image("pupil", "/assets/characters/cat/eyes/cat-pupil.png");
+    this.load.image(
+      "highlight",
+      "/assets/characters/cat/eyes/cat-eye-highlight.png",
+    );
     this.load.image("cat-blink", "/assets/characters/cat/cat-blink.png");
-    this.load.image("ball", "/assets/items/toys/ball.png");
-    this.load.image("mouse", "/assets/items/toys/mouse.png");
+    this.load.image("ball", "/assets/items/toys/ball/ball.png");
+    this.load.image("mouse-body", "/assets/items/toys/mouse/mouse-body.png");
+    this.load.image("mouse-key", "/assets/items/toys/mouse/mouse-key.png");
   }
 
   create() {
-    const { width, height } = this.scale;
-    const room = this.add.image(width / 2, height / 2, "living-room");
-    room.setScale(Math.max(width / room.width, height / room.height));
+    const centerX = GAME_WIDTH / 2;
+    const centerY = GAME_HEIGHT / 2;
+    this.cameras.main.setZoom(RENDER_SCALE).centerOn(centerX, centerY);
+    const room = this.add.image(centerX, centerY, "living-room");
+    room.setScale(Math.max(GAME_WIDTH / room.width, GAME_HEIGHT / room.height));
 
     const { x, y } = RUG_CENTER;
     const cat = createCat(this, x, y);

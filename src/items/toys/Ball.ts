@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { GAME_WIDTH } from "../../config/gameSize";
 
 const BALL_RADIUS = 35;
 const BALL_TEXTURE_RADIUS = 460;
@@ -18,7 +19,6 @@ export function createBall(
   floorY: number,
   events: BallEvents,
 ) {
-  const { width } = scene.scale;
   const shadow = scene.add.graphics().setPosition(startX, floorY);
   shadow.fillStyle(0x693e40, 0.03);
   for (let layer = 0; layer < 8; layer++) {
@@ -42,7 +42,7 @@ export function createBall(
   let lastMove = 0;
 
   const move = (target: number) => {
-    const x = Phaser.Math.Clamp(target, BALL_RADIUS, width - BALL_RADIUS);
+    const x = Phaser.Math.Clamp(target, BALL_RADIUS, GAME_WIDTH - BALL_RADIUS);
     const distance = x - ball.x;
     const fromX = ball.x;
     ball.x = shadow.x = x;
