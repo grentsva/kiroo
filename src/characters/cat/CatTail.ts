@@ -9,6 +9,7 @@ const TAIL_IDLE = { amplitude: 6, periodMs: 3600 };
 const TAIL_WATCH = { amplitude: 8, periodMs: 2300 };
 const TAIL_PETTING = { amplitude: 8, periodMs: 2800 };
 const TAIL_JUMP = { amplitude: 12, periodMs: 850 };
+const TAIL_ANGRY = { amplitude: 9, periodMs: 1800 };
 const TAIL_BLEND_MS = 180;
 
 export function createCatTail(
@@ -29,9 +30,15 @@ export function createCatTail(
   let tailPhase = 0;
   let amplitude = TAIL_IDLE.amplitude;
   let speed = (2 * Math.PI) / TAIL_IDLE.periodMs;
-  function update(delta: number, activity: PetActivity, watching: boolean) {
-    const motion =
-      activity === "petting"
+  function update(
+    delta: number,
+    activity: PetActivity,
+    watching: boolean,
+    angry: boolean,
+  ) {
+    const motion = angry
+      ? TAIL_ANGRY
+      : activity === "petting"
         ? TAIL_PETTING
         : activity === "jumping"
           ? TAIL_JUMP

@@ -1,6 +1,6 @@
 export type PetActivity = "idle" | "jumping" | "petting";
-export type PetEyeState = "open" | "bored" | "closed";
-export type PetMouthState = "open" | "bored" | "closed";
+export type PetEyeState = "open" | "bored" | "closed" | "angry";
+export type PetMouthState = "open" | "bored" | "closed" | "angry";
 
 export type GazeTarget = { readonly x: number; readonly y: number };
 

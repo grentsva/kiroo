@@ -26,7 +26,6 @@ function createEyeLayers(
 ) {
   const showEyes = createFacePart(cat, "cat-eyes-open");
   const open = faceLayout.assets["cat-eye-mask-open"];
-  const bored = faceLayout.assets["cat-eye-mask-bored"];
   const lids = faceLayout.assets["cat-eyelids-bored"];
   const texture = scene.textures.createCanvas(
     Phaser.Utils.String.UUID(),
@@ -51,8 +50,11 @@ function createEyeLayers(
   const iris = source("iris");
   const pupil = source("pupil");
   const highlight = source("highlight");
-  const openMask = source("cat-eye-mask-open");
-  const boredMask = source("cat-eye-mask-bored");
+  const masks = {
+    open: source("cat-eye-mask-open"),
+    bored: source("cat-eye-mask-bored"),
+    angry: source("cat-eye-mask-angry"),
+  };
   const ctx = texture.context;
   let drawnX = 0;
   let drawnY = 0;
@@ -110,13 +112,12 @@ function createEyeLayers(
     }
     // destination-in одинаково работает для Canvas и WebGL через CanvasTexture.
     ctx.globalCompositeOperation = "destination-in";
-    if (shape === "bored")
-      ctx.drawImage(
-        boredMask,
-        open.displayOriginX - bored.displayOriginX,
-        open.displayOriginY - bored.displayOriginY,
-      );
-    else ctx.drawImage(openMask, 0, 0);
+    const mask = faceLayout.assets[`cat-eye-mask-${shape}`];
+    ctx.drawImage(
+      masks[shape],
+      open.displayOriginX - mask.displayOriginX,
+      open.displayOriginY - mask.displayOriginY,
+    );
     ctx.globalCompositeOperation = "source-over";
     texture.refresh();
   };

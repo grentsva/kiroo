@@ -18,6 +18,7 @@ const assets = {
   "characters/cat/eyes/cat-eye-highlight": { width: 32 },
   // Внутри контура сохраняем исходную сетку пикселей для точных касаний.
   "characters/cat/tail/cat-tail": { crop: [360, 232, 520, 740] },
+  "items/spray/spray": { crop: [269, 146, 628, 1076], width: 104 },
   "items/toys/ball/ball": { crop: [137, 146, 960, 960], width: 200 },
   "items/toys/mouse/mouse-body": { width: 256 },
   "items/toys/mouse/mouse-key": { width: 92 },

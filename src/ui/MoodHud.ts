@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { createOneShot } from "../audio/effects";
 import type { PetState } from "../characters/shared/PetState";
 import { createHeart } from "./graphics/Heart";
 
@@ -8,6 +9,7 @@ const TRACK_RADIUS = 28;
 const TRACK_WIDTH = 6;
 const START_ANGLE = -Math.PI / 2;
 const FULL_MOOD = 100;
+const MOOD_MAX_VOLUME = 0.25;
 const TRANSITION_MS = 360;
 const HALF_BEAT_MS = 180;
 const PULSE_CYCLE_MS = 1800;
@@ -23,6 +25,8 @@ export function createMoodHud(
   const fill = scene.add.graphics();
   const heart = createHeart(scene, 0xf47f98);
   const hud = scene.add.container(0, 0, [base, fill, heart]).setDepth(1);
+  const maxSound = createOneShot(scene, ["mood-max"], MOOD_MAX_VOLUME);
+  hud.once("destroy", maxSound.destroy);
 
   base.fillStyle(0x784338, 0.035);
   for (let i = 0; i < 6; i++) base.fillCircle(0, 3, RADIUS + i);
@@ -77,6 +81,7 @@ export function createMoodHud(
       if (target !== pet.mood) {
         if (pet.mood === FULL_MOOD) {
           pulse();
+          maxSound.play();
         } else if (target === FULL_MOOD) {
           scene.tweens.killTweensOf(heart);
           scene.tweens.add({

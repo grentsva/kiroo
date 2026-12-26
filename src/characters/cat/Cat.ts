@@ -11,6 +11,7 @@ import { createCatTail } from "./CatTail";
 const CAT_HEIGHT = 360;
 const JUMP_HEIGHT = 52;
 const JUMP_HALF_MS = 290;
+const ANGER_DURATION_MS = 3000;
 
 export function createCat(
   scene: Phaser.Scene,
@@ -30,6 +31,7 @@ export function createCat(
   const scale = CAT_HEIGHT / body.height;
   const { tail, update: updateTail } = createCatTail(scene, body);
   const parts = [body, tail];
+  const local = new Phaser.Math.Vector2();
   for (const part of parts) {
     part.setInteractive({
       pixelPerfect: true,
@@ -37,7 +39,10 @@ export function createCat(
       useHandCursor: true,
     });
   }
-  const cat = scene.add.container(x, y, [tail, body]).setScale(scale);
+  const cat = scene.add
+    .container(x, y, [tail, body])
+    .setScale(scale)
+    .setDepth(1);
 
   // Дыхание меняет только высоту относительно лап, прыжок — только координату Y.
   scene.tweens.add({
@@ -51,6 +56,7 @@ export function createCat(
 
   // Поглаживание имеет приоритет, но уже начатый прыжок завершается сам.
   let jump: Phaser.Tweens.Tween | undefined;
+  let angerRemaining = 0;
   const sounds = createCatSounds(scene);
   const gestures = bindPetGestures(scene, parts, () => {
     if (!startJump()) return;
@@ -84,9 +90,16 @@ export function createCat(
   function updatePose(time: number, delta: number) {
     gestures.update(time);
     const current = activity();
-    const eyeShape = updateExpression(pet.emotion, current, eyes.watching);
+    angerRemaining = gestures.petting ? 0 : Math.max(0, angerRemaining - delta);
+    const angry = angerRemaining > 0 && current !== "petting";
+    const eyeShape = updateExpression(
+      pet.emotion,
+      current,
+      eyes.watching,
+      angry,
+    );
     eyes.update(time, delta, eyeShape);
-    updateTail(delta, current, eyes.watching);
+    updateTail(delta, current, eyes.watching, angry);
     effects.update(time, current === "petting");
     sounds.update(current === "petting", delta);
   }
@@ -102,6 +115,26 @@ export function createCat(
     shadow.destroy();
   });
   return {
+    containsPoint(worldX: number, worldY: number) {
+      for (const part of parts) {
+        const input = part.input;
+        if (!input) continue;
+        part.getLocalPoint(worldX, worldY, local);
+        if (
+          local.x >= 0 &&
+          local.x < part.width &&
+          local.y >= 0 &&
+          local.y < part.height &&
+          input.hitAreaCallback(input.hitArea, local.x, local.y, part)
+        )
+          return true;
+      }
+      return false;
+    },
+    anger() {
+      angerRemaining = ANGER_DURATION_MS;
+      sounds.angryMeow();
+    },
     react: startJump,
     get petting() {
       return gestures.petting;

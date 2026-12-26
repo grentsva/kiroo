@@ -31,7 +31,13 @@ export function createCatExpression(cat: Phaser.GameObjects.Container) {
     emotion: PetState["emotion"],
     activity: PetActivity,
     watching: boolean,
+    angry: boolean,
   ): PetEyeState {
+    if (angry) {
+      brows("cat-brows-angry");
+      mouth("cat-mouth-angry");
+      return "angry";
+    }
     const atRest = activity === "idle" && !watching;
     const bored = atRest && emotion === "bored";
     const petting = activity === "petting";

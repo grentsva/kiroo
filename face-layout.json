@@ -104,6 +104,42 @@
       "height": 95,
       "displayOriginX": 250,
       "displayOriginY": 684
+    },
+    "cat-eyes-angry": {
+      "path": "characters/cat/face/cat-eyes-angry.png",
+      "x": 414,
+      "y": 380,
+      "width": 528,
+      "height": 178,
+      "displayOriginX": 269,
+      "displayOriginY": 764
+    },
+    "cat-eye-mask-angry": {
+      "path": "characters/cat/face/cat-eye-mask-angry.png",
+      "x": 433,
+      "y": 401,
+      "width": 491,
+      "height": 154,
+      "displayOriginX": 250,
+      "displayOriginY": 743
+    },
+    "cat-brows-angry": {
+      "path": "characters/cat/face/cat-brows-angry.png",
+      "x": 490,
+      "y": 305,
+      "width": 374,
+      "height": 62,
+      "displayOriginX": 193,
+      "displayOriginY": 839
+    },
+    "cat-mouth-angry": {
+      "path": "characters/cat/face/cat-mouth-angry.png",
+      "x": 640,
+      "y": 531,
+      "width": 94,
+      "height": 40,
+      "displayOriginX": 43,
+      "displayOriginY": 613
     }
   }
 }

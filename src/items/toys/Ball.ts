@@ -37,6 +37,7 @@ export function createBall(
   ball
     .setOrigin(0.5)
     .setScale(BALL_RADIUS / BALL_TEXTURE_RADIUS)
+      .setDepth(2)
     .setInteractive({
       hitArea: new Phaser.Geom.Circle(
         ball.width / 2,
