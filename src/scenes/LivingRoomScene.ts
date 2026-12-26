@@ -11,29 +11,30 @@ const REACTION_COOLDOWN_MS = 1500;
 
 export class LivingRoomScene extends Phaser.Scene {
   preload() {
+    this.load.setBaseURL(import.meta.env.BASE_URL);
     for (const key of [...MEOW_KEYS, "purr"]) {
-      this.load.audio(key, `/assets/audio/characters/cat/${key}.mp3`);
+      this.load.audio(key, `assets/audio/characters/cat/${key}.mp3`);
     }
-    this.load.audio("ball-roll", "/assets/audio/items/toys/ball/roll.mp3");
-    this.load.audio("mouse-wind", "/assets/audio/items/toys/mouse/wind-up.mp3");
-    this.load.audio("mouse-run", "/assets/audio/items/toys/mouse/run.mp3");
-    this.load.image("living-room", "/assets/rooms/living-room/background.webp");
-    this.load.image("cat", "/assets/characters/cat/cat-base.webp");
-    this.load.image("cat-tail", "/assets/characters/cat/tail/cat-tail.webp");
-    this.load.image("iris", "/assets/characters/cat/eyes/cat-iris.webp");
-    this.load.image("pupil", "/assets/characters/cat/eyes/cat-pupil.webp");
+    this.load.audio("ball-roll", "assets/audio/items/toys/ball/roll.mp3");
+    this.load.audio("mouse-wind", "assets/audio/items/toys/mouse/wind-up.mp3");
+    this.load.audio("mouse-run", "assets/audio/items/toys/mouse/run.mp3");
+    this.load.image("living-room", "assets/rooms/living-room/background.webp");
+    this.load.image("cat", "assets/characters/cat/cat-base.webp");
+    this.load.image("cat-tail", "assets/characters/cat/tail/cat-tail.webp");
+    this.load.image("iris", "assets/characters/cat/eyes/cat-iris.webp");
+    this.load.image("pupil", "assets/characters/cat/eyes/cat-pupil.webp");
     this.load.image(
       "highlight",
-      "/assets/characters/cat/eyes/cat-eye-highlight.webp",
+      "assets/characters/cat/eyes/cat-eye-highlight.webp",
     );
-    this.load.image("cat-blink", "/assets/characters/cat/cat-blink.webp");
+    this.load.image("cat-blink", "assets/characters/cat/cat-blink.webp");
     this.load.image(
       "cat-mouth-closed",
-      "/assets/characters/cat/mouth/cat-mouth-closed.webp",
+      "assets/characters/cat/mouth/cat-mouth-closed.webp",
     );
-    this.load.image("ball", "/assets/items/toys/ball/ball.webp");
-    this.load.image("mouse-body", "/assets/items/toys/mouse/mouse-body.webp");
-    this.load.image("mouse-key", "/assets/items/toys/mouse/mouse-key.webp");
+    this.load.image("ball", "assets/items/toys/ball/ball.webp");
+    this.load.image("mouse-body", "assets/items/toys/mouse/mouse-body.webp");
+    this.load.image("mouse-key", "assets/items/toys/mouse/mouse-key.webp");
   }
 
   create() {

@@ -1,11 +1,12 @@
 {
   "name": "kiroo",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "private": true,
   "type": "module",
   "scripts": {
     "assets:optimize": "node scripts/optimize-assets.mjs",
     "dev": "vite",
+    "preview": "vite preview",
     "dev:lan": "vite --host 0.0.0.0 --port 5173 --strictPort",
     "build": "npm run typecheck && vite build",
     "typecheck": "tsc --noEmit",
@@ -23,6 +24,7 @@
     "sharp": "^0.35.6",
     "typescript": "6.0.3",
     "typescript-eslint": "8.77.0",
-    "vite": "8.4.6"
+    "vite": "8.4.6",
+    "vite-plugin-pwa": "^2.0.0"
   }
 }
