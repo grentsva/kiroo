@@ -165,9 +165,9 @@ export function createCat(
       }
       return false;
     },
-    anger(continuous: boolean) {
+    anger(continuous: boolean, canEscalate: boolean) {
       if (activity() === "petting") return;
-      const sound = anger.hit(continuous);
+      const sound = anger.hit(continuous, canEscalate);
       if (sound === "sulking") grumble();
       else if (sound) sounds.meow(sound);
     },

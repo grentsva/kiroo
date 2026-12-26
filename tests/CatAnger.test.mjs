@@ -91,3 +91,65 @@ test("Длинный кадр учитывает несколько стадий
   other.update(11000, false);
   assert.equal(other.stage, undefined);
 });
+
+test("Попадания между усилениями сохраняют Angry и Furious без отката и звука", () => {
+  const anger = new CatAnger();
+  assert.equal(anger.hit(false), "angry");
+  for (const [stage, next] of [
+    ["angry", "furious"],
+    ["furious", "sulking"],
+  ]) {
+    for (let elapsed = 400; elapsed < 3000; elapsed += 400) {
+      anger.update(400, false);
+      assert.equal(anger.stage, stage);
+      assert.equal(anger.hit(true, false), undefined);
+      assert.equal(anger.stage, stage);
+    }
+    anger.update(199, false);
+    assert.equal(anger.hit(true, false), undefined);
+    assert.equal(anger.stage, stage);
+    anger.update(401, false);
+    assert.equal(anger.stage, stage);
+    assert.equal(anger.hit(true), next);
+  }
+});
+
+test("Одиночное попадание и дальнейшее распыление мимо не удерживают Angry", () => {
+  const anger = new CatAnger();
+  anger.hit(false);
+  // При промахах время идёт без новых контактов с силуэтом.
+  anger.update(1999, false);
+  assert.equal(anger.stage, "angry");
+  anger.update(1, false);
+  assert.equal(anger.stage, undefined);
+  assert.equal(anger.hit(true, false), undefined);
+  assert.equal(anger.stage, undefined);
+});
+
+test("После прекращения попаданий Furious успокаивается от последнего контакта", () => {
+  const anger = new CatAnger();
+  anger.hit(false);
+  anger.update(3000, false);
+  anger.hit(true);
+  anger.update(1200, false);
+  anger.hit(true, false);
+  anger.update(2999, false);
+  assert.equal(anger.stage, "furious");
+  anger.update(1, false);
+  assert.equal(anger.stage, "angry");
+  anger.update(2000, false);
+  assert.equal(anger.stage, undefined);
+});
+
+test("Поглаживание прерывает поддержку реакции до следующего разрешённого попадания", () => {
+  const anger = new CatAnger();
+  anger.hit(false);
+  anger.update(400, false);
+  anger.hit(true, false);
+  anger.update(500, true);
+  anger.hit(true, false);
+  anger.update(500, false);
+  assert.equal(anger.stage, undefined);
+  anger.update(1600, false);
+  assert.equal(anger.hit(true), "angry");
+});

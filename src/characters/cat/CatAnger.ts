@@ -26,8 +26,16 @@ export class CatAnger {
     return undefined;
   }
 
-  hit(continuous: boolean): AngerStage | undefined {
+  hit(continuous: boolean, canEscalate = true): AngerStage | undefined {
     const current = this.stage;
+    if (!canEscalate) {
+      // Вода поддерживает текущую реакцию, но не сдвигает окно серии.
+      if (continuous && this.series && current === this.series.stage) {
+        this.remaining = current === "angry" ? ANGRY_MS : furiousStart;
+      }
+      return undefined;
+    }
+
     const previous = continuous ? (this.series?.stage ?? current) : current;
     if (!previous) this.remaining = ANGRY_MS;
     else if (previous === "angry") this.remaining = furiousStart;

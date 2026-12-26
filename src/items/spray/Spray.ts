@@ -20,7 +20,7 @@ export function createSpray(
   base: Point,
   bounds: Phaser.Geom.Rectangle,
   hitsCat: (x: number, y: number) => boolean,
-  onHit: (continuous: boolean) => void,
+  onHit: (continuous: boolean, canEscalate: boolean) => void,
 ) {
   const shadow = scene.add.graphics().setPosition(base.x, base.y);
   shadow.fillStyle(0x77402f, 0.08);
@@ -122,6 +122,7 @@ export function createSpray(
     }
     if (!bursts.length) return;
     mist.clear();
+    let touching = false;
     for (let i = bursts.length - 1; i >= 0; i--) {
       const burst = bursts[i];
       const age = elapsed - burst.started;
@@ -134,18 +135,22 @@ export function createSpray(
       for (const drop of drops) {
         const x = burst.x - drop.range * t;
         const y = burst.y + drop.spread * t + FALL * t * t;
-        if (elapsed >= nextHit && hitsCat(x, y)) {
-          // После кулдауна следующая порция воды может задержаться на один интервал.
-          onHit(!!held && hitDuringHold && elapsed <= nextHit + INTERVAL_MS);
-          hitDuringHold = !!held;
-          nextHit = elapsed + COOLDOWN_MS;
-        }
+        touching ||= hitsCat(x, y);
         const r = drop.radius;
         mist.fillStyle(0x68c4ef, 0.68 * alpha).fillCircle(x, y, r);
         mist
           .fillStyle(0xedfcff, 0.85 * alpha)
           .fillCircle(x - r * 0.28, y - r * 0.32, r * 0.42);
       }
+    }
+    if (!touching) return;
+    const continuous =
+      !!held && hitDuringHold && elapsed <= nextHit + INTERVAL_MS;
+    const canEscalate = elapsed >= nextHit;
+    onHit(continuous, canEscalate);
+    if (canEscalate) {
+      hitDuringHold = !!held;
+      nextHit = elapsed + COOLDOWN_MS;
     }
   }
 

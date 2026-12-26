@@ -132,7 +132,7 @@ export class LivingRoomScene extends Phaser.Scene {
       WINDOW_SILL,
       sprayBounds,
       (px, py) => cat.containsPoint(px, py),
-      (continuous) => cat.anger(continuous),
+      cat.anger,
     );
     const updateMood = (_time: number, delta: number) => {
       if (!document.hidden && document.hasFocus()) {
