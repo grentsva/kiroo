@@ -10,7 +10,9 @@ const BRAKE_MS = 800;
 const KEY_TURNS_PER_SECOND = 2;
 const KEY_MIN_WIDTH = 0.18;
 const KEY_SETTLE_MS = 280;
-// Точка крепления в пикселях корпуса от левого верхнего угла.
+// Геометрия в пикселях оригиналов сохраняет пропорции при округлении размеров WebP.
+const BODY_SIZE = { width: 877, height: 483 };
+const KEY_SIZE = { width: 316, height: 161 };
 const KEY_MOUNT = { x: 427, y: 53 };
 const ROCK_PERIOD_MS = 280;
 const ROCK_ANGLE = 2;
@@ -44,16 +46,17 @@ export function createMouse(
   }
 
   const body = scene.add.image(0, FLOOR_OFFSET, "mouse-body").setOrigin(0.5, 1);
-  const scale = VISIBLE_WIDTH / body.width;
-  body.setScale(scale);
+  const scale = VISIBLE_WIDTH / BODY_SIZE.width;
+  body.setDisplaySize(VISIBLE_WIDTH, BODY_SIZE.height * scale);
   const key = scene.add
     .image(
-      (KEY_MOUNT.x - body.width / 2) * scale,
-      FLOOR_OFFSET + (KEY_MOUNT.y - body.height) * scale,
+      (KEY_MOUNT.x - BODY_SIZE.width / 2) * scale,
+      FLOOR_OFFSET + (KEY_MOUNT.y - BODY_SIZE.height) * scale,
       "mouse-key",
     )
     .setOrigin(0.5, 1)
-    .setScale(scale);
+    .setDisplaySize(KEY_SIZE.width * scale, KEY_SIZE.height * scale);
+  const keyScaleX = key.scaleX;
   const mouse = scene.add
     .container(startX, floorY - FLOOR_OFFSET, [body, key])
     .setSize(HIT_WIDTH, HIT_HEIGHT)
@@ -71,7 +74,7 @@ export function createMouse(
 
   function updateKeyWidth() {
     key.scaleX =
-      scale *
+      keyScaleX *
       Math.hypot(Math.cos(keyAngle), KEY_MIN_WIDTH * Math.sin(keyAngle));
   }
 
@@ -84,10 +87,14 @@ export function createMouse(
 
   const run = (_time: number, delta: number) => {
     if (remaining === 0) {
+      running.update(0, delta);
+
       if (settleRemaining === 0) return;
+
       settleRemaining = Math.max(0, settleRemaining - delta);
       keyAngle =
         settleFrom * Phaser.Math.SmoothStep(settleRemaining, 0, KEY_SETTLE_MS);
+
       updateKeyWidth();
       return;
     }

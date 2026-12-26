@@ -3,7 +3,7 @@ import { createLoop } from "../../audio/effects";
 import { GAME_WIDTH } from "../../config/gameSize";
 
 const BALL_RADIUS = 35;
-const BALL_TEXTURE_RADIUS = 460;
+const BALL_TEXTURE_RADIUS = (460 * 200) / 960;
 const MAX_SPEED = 1250;
 const ROLL_FRICTION = 3.5;
 const RELEASE_PAUSE_MS = 100;
@@ -32,13 +32,17 @@ export function createBall(
     shadow.fillEllipse(0, 0, 78 - layer * 6, 17 - layer);
   }
 
-  // Центр видимой части мяча с учётом прозрачных полей PNG.
+  // Обрезка центрирована на оси вращения исходного мяча.
   const ball = scene.add.image(shadow.x, floorY - BALL_RADIUS, "ball");
   ball
-    .setOrigin(617 / ball.width, 626 / ball.height)
+    .setOrigin(0.5)
     .setScale(BALL_RADIUS / BALL_TEXTURE_RADIUS)
     .setInteractive({
-      hitArea: new Phaser.Geom.Circle(617, 626, BALL_TEXTURE_RADIUS),
+      hitArea: new Phaser.Geom.Circle(
+        ball.width / 2,
+        ball.height / 2,
+        BALL_TEXTURE_RADIUS,
+      ),
       hitAreaCallback: Phaser.Geom.Circle.Contains,
       draggable: true,
       useHandCursor: true,

@@ -56,8 +56,10 @@ export function createCat(scene: Phaser.Scene, x: number, y: number) {
   // Кадр моргания захватывает верхнюю губу, поэтому рот рисуем поверх него.
   const mouth = scene.add
     .image(0, 0, "cat-mouth-closed")
-    .setDisplayOrigin(body.displayOriginX + 1, body.displayOriginY + 2)
-    .setCrop(607, 531, 160, 110)
+    .setDisplayOrigin(
+      body.displayOriginX + 1 - 607,
+      body.displayOriginY + 2 - 531,
+    )
     .setVisible(false);
   cat.add(mouth);
   const effects = createPetEffects(scene, x, y - CAT_HEIGHT);

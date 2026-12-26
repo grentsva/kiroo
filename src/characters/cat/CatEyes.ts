@@ -26,8 +26,7 @@ export function createCatEyes(
   // Контуры кадров немного различаются, поэтому меняем только область глаз.
   const blink = scene.add
     .image(0, 0, "cat-blink")
-    .setDisplayOrigin(body.displayOriginX + 1, body.displayOriginY)
-    .setCrop(400, 365, 560, 205)
+    .setDisplayOrigin(body.displayOriginX + 1 - 400, body.displayOriginY - 365)
     .setVisible(false);
   cat.add(blink);
 

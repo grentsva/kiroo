@@ -17,23 +17,23 @@ export class LivingRoomScene extends Phaser.Scene {
     this.load.audio("ball-roll", "/assets/audio/items/toys/ball/roll.mp3");
     this.load.audio("mouse-wind", "/assets/audio/items/toys/mouse/wind-up.mp3");
     this.load.audio("mouse-run", "/assets/audio/items/toys/mouse/run.mp3");
-    this.load.image("living-room", "/assets/rooms/living-room/background.png");
-    this.load.image("cat", "/assets/characters/cat/cat-base.png");
-    this.load.image("cat-tail", "/assets/characters/cat/tail/cat-tail.png");
-    this.load.image("iris", "/assets/characters/cat/eyes/cat-iris.png");
-    this.load.image("pupil", "/assets/characters/cat/eyes/cat-pupil.png");
+    this.load.image("living-room", "/assets/rooms/living-room/background.webp");
+    this.load.image("cat", "/assets/characters/cat/cat-base.webp");
+    this.load.image("cat-tail", "/assets/characters/cat/tail/cat-tail.webp");
+    this.load.image("iris", "/assets/characters/cat/eyes/cat-iris.webp");
+    this.load.image("pupil", "/assets/characters/cat/eyes/cat-pupil.webp");
     this.load.image(
       "highlight",
-      "/assets/characters/cat/eyes/cat-eye-highlight.png",
+      "/assets/characters/cat/eyes/cat-eye-highlight.webp",
     );
-    this.load.image("cat-blink", "/assets/characters/cat/cat-blink.png");
+    this.load.image("cat-blink", "/assets/characters/cat/cat-blink.webp");
     this.load.image(
       "cat-mouth-closed",
-      "/assets/characters/cat/mouth/cat-mouth-closed.png",
+      "/assets/characters/cat/mouth/cat-mouth-closed.webp",
     );
-    this.load.image("ball", "/assets/items/toys/ball/ball.png");
-    this.load.image("mouse-body", "/assets/items/toys/mouse/mouse-body.png");
-    this.load.image("mouse-key", "/assets/items/toys/mouse/mouse-key.png");
+    this.load.image("ball", "/assets/items/toys/ball/ball.webp");
+    this.load.image("mouse-body", "/assets/items/toys/mouse/mouse-body.webp");
+    this.load.image("mouse-key", "/assets/items/toys/mouse/mouse-key.webp");
   }
 
   create() {

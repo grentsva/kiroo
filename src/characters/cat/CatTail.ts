@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import type { PetActivity } from "../shared/PetState";
 
 const TAIL_MOUNT = { x: 426, y: 1030 };
-const TAIL_PIVOT = { x: 750, y: 870 };
+const TAIL_PIVOT = { x: 750 - 360, y: 870 - 232 };
 const TAIL_SCALE = 0.61;
 const TAIL_ANGLE = -34;
 const TAIL_IDLE = { amplitude: 6, periodMs: 3600 };

@@ -1,0 +1,70 @@
+import { mkdir, readFile } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
+import sharp from "sharp";
+
+// Пути относительно art/assets без расширения. Сначала обрезка, затем масштабирование.
+const assets = {
+  "rooms/living-room/background": { quality: 94 },
+  "characters/cat/cat-base": { quality: 96 },
+  "characters/cat/cat-blink": { crop: [400, 365, 560, 205] },
+  "characters/cat/mouth/cat-mouth-closed": { crop: [607, 531, 160, 110] },
+  "characters/cat/eyes/cat-iris": { width: 96 },
+  "characters/cat/eyes/cat-pupil": { width: 88 },
+  "characters/cat/eyes/cat-eye-highlight": { width: 32 },
+  // Внутри контура сохраняем исходную сетку пикселей для точных касаний.
+  "characters/cat/tail/cat-tail": { crop: [360, 232, 520, 740] },
+  "items/toys/ball/ball": { crop: [137, 146, 960, 960], width: 200 },
+  "items/toys/mouse/mouse-body": { width: 256 },
+  "items/toys/mouse/mouse-key": { width: 92 },
+};
+
+function report(name, before, after) {
+  const saving = (1 - after / before) * 100;
+  console.log(
+    `${name}: ${(before / 1024).toFixed(2)} → ${(after / 1024).toFixed(2)} КиБ, ` +
+      (after > before
+        ? `увеличение на ${(-saving).toFixed(2)}%`
+        : `экономия ${saving.toFixed(2)}%`),
+  );
+}
+
+let inputBytes = 0;
+let outputBytes = 0;
+let inputPixels = 0;
+let outputPixels = 0;
+for (const [name, { crop, width, quality }] of Object.entries(assets)) {
+  const original = await readFile(
+    resolve(import.meta.dirname, "../art/assets", name + ".png"),
+  );
+  const output = resolve(
+    import.meta.dirname,
+    "../public/assets",
+    name + ".webp",
+  );
+  const image = sharp(original);
+  const source = await image.metadata();
+  if (crop) {
+    const [left, top, width, height] = crop;
+    image.extract({ left, top, width, height });
+  }
+  if (width) image.resize({ width, withoutEnlargement: true });
+  await mkdir(dirname(output), { recursive: true });
+  const result = await image
+    .webp(
+      quality
+        ? { quality, alphaQuality: 100, smartSubsample: true }
+        : { lossless: true },
+    )
+    .toFile(output);
+  report(
+    `${name}.webp (${source.width}×${source.height} → ${result.width}×${result.height})`,
+    original.length,
+    result.size,
+  );
+  inputBytes += original.length;
+  outputBytes += result.size;
+  inputPixels += source.width * source.height;
+  outputPixels += result.width * result.height;
+}
+report("Всего графики", inputBytes, outputBytes);
+report("Декодированные текстуры RGBA", inputPixels * 4, outputPixels * 4);
