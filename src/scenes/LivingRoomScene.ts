@@ -2,7 +2,13 @@ import Phaser from "phaser";
 import { createBall } from "../items/toys/Ball";
 import { createCat } from "../characters/cat/Cat";
 import { MEOW_KEYS } from "../characters/cat/CatSounds";
-import { GAME_HEIGHT, GAME_WIDTH, RENDER_SCALE } from "../config/gameSize";
+import {
+  GAME_HEIGHT,
+  GAME_WIDTH,
+  BACKGROUND_WIDTH,
+  RENDER_SCALE,
+  renderWidth,
+} from "../config/gameSize";
 import { createMouse } from "../items/toys/Mouse";
 
 const RUG_CENTER = { x: 506, y: 608 };
@@ -48,9 +54,30 @@ export class LivingRoomScene extends Phaser.Scene {
     }
     const centerX = GAME_WIDTH / 2;
     const centerY = GAME_HEIGHT / 2;
-    this.cameras.main.setZoom(RENDER_SCALE).centerOn(centerX, centerY);
+    const camera = this.cameras.main.setZoom(RENDER_SCALE);
+    const resize = () => {
+      const { width, height } = this.scale.parentSize;
+      if (!width || !height) return;
+
+      const pixels = renderWidth(width, height);
+      // setGameSize сам вызывает resize и обновляет размер полноэкранной камеры.
+      if (pixels !== this.scale.width) {
+        this.scale.setGameSize(pixels, GAME_HEIGHT * RENDER_SCALE);
+        return;
+      }
+      camera.centerOn(centerX, centerY);
+    };
+    this.scale.on(Phaser.Scale.Events.RESIZE, resize);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scale.off(Phaser.Scale.Events.RESIZE, resize);
+    });
+    resize();
+
     const room = this.add.image(centerX, centerY, "living-room");
-    room.setScale(Math.max(GAME_WIDTH / room.width, GAME_HEIGHT / room.height));
+    // Единый масштаб для всех экранов сохраняет положение мебели при повороте.
+    room.setScale(
+      Math.max(BACKGROUND_WIDTH / room.width, GAME_HEIGHT / room.height),
+    );
 
     const { x, y } = RUG_CENTER;
     const cat = createCat(this, x, y);

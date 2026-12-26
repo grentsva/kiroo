@@ -1,6 +1,5 @@
 import Phaser from "phaser";
 import { createLoop } from "../../audio/effects";
-import { GAME_WIDTH } from "../../config/gameSize";
 
 const BALL_RADIUS = 35;
 const BALL_TEXTURE_RADIUS = (460 * 200) / 960;
@@ -61,8 +60,18 @@ export function createBall(
   let travelled = 0;
   let audibleSpeed = 0;
 
+  const camera = scene.cameras.main;
+  function clampX(x: number) {
+    const range = camera.displayWidth / 2 - BALL_RADIUS;
+    return Phaser.Math.Clamp(
+      x,
+      camera.midPoint.x - range,
+      camera.midPoint.x + range,
+    );
+  }
+
   const move = (target: number) => {
-    const x = Phaser.Math.Clamp(target, BALL_RADIUS, GAME_WIDTH - BALL_RADIUS);
+    const x = clampX(target);
     const distance = x - ball.x;
     const fromX = ball.x;
     ball.x = shadow.x = x;
@@ -102,6 +111,8 @@ export function createBall(
     if (speed === 0) events.onStop(ball);
   };
   function update(time: number, delta: number) {
+    // Возврат в сузившуюся область не считается движением игрушки.
+    ball.x = shadow.x = clampX(ball.x);
     roll(time, delta);
     // Скорость ввода может сохраняться при удержании. Звучит только пройденный путь.
     if (delta <= 0) return;

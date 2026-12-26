@@ -10,6 +10,7 @@ new Phaser.Game({
     width: GAME_WIDTH * RENDER_SCALE,
     height: GAME_HEIGHT * RENDER_SCALE,
     mode: Phaser.Scale.FIT,
+    expandParent: false,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
   scene: LivingRoomScene,

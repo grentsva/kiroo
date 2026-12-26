@@ -1,6 +1,5 @@
 import Phaser from "phaser";
 import { createLoop, createOneShot } from "../../audio/effects";
-import { GAME_WIDTH } from "../../config/gameSize";
 
 const RUN_MS = 4000;
 const WIND_VOLUME = 0.25;
@@ -61,8 +60,7 @@ export function createMouse(
     .container(startX, floorY - FLOOR_OFFSET, [body, key])
     .setSize(HIT_WIDTH, HIT_HEIGHT)
     .setInteractive({ useHandCursor: true });
-  const left = HIT_WIDTH / 2;
-  const right = GAME_WIDTH - left;
+  const camera = scene.cameras.main;
   let direction = 1;
   let remaining = 0;
   let phase = 0;
@@ -86,6 +84,10 @@ export function createMouse(
   });
 
   const run = (_time: number, delta: number) => {
+    const range = (camera.displayWidth - HIT_WIDTH) / 2;
+    const left = camera.midPoint.x - range;
+    const right = camera.midPoint.x + range;
+    mouse.x = shadow.x = Phaser.Math.Clamp(mouse.x, left, right);
     if (remaining === 0) {
       running.update(0, delta);
 

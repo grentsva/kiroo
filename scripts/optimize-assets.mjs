@@ -2,9 +2,12 @@ import { mkdir, readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import sharp from "sharp";
 
-// Пути относительно art/assets без расширения. Сначала обрезка, затем масштабирование.
+// Ключ задаёт путь WebP, input — путь оригинала, если имена различаются.
 const assets = {
-  "rooms/living-room/background": { quality: 94 },
+  "rooms/living-room/background": {
+    input: "rooms/living-room/background-wide",
+    quality: 94,
+  },
   "characters/cat/cat-base": { quality: 96 },
   "characters/cat/cat-blink": { crop: [400, 365, 560, 205] },
   "characters/cat/mouth/cat-mouth-closed": { crop: [607, 531, 160, 110] },
@@ -32,9 +35,11 @@ let inputBytes = 0;
 let outputBytes = 0;
 let inputPixels = 0;
 let outputPixels = 0;
-for (const [name, { crop, width, quality }] of Object.entries(assets)) {
+for (const [name, { input = name, crop, width, quality }] of Object.entries(
+  assets,
+)) {
   const original = await readFile(
-    resolve(import.meta.dirname, "../art/assets", name + ".png"),
+    resolve(import.meta.dirname, "../art/assets", input + ".png"),
   );
   const output = resolve(
     import.meta.dirname,
