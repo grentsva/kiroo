@@ -1,0 +1,109 @@
+{
+  "canvas": {
+    "width": 1308,
+    "height": 1202,
+    "originX": 683,
+    "originY": 1144
+  },
+  "assets": {
+    "cat-eyes-open": {
+      "path": "characters/cat/face/cat-eyes-open.png",
+      "x": 414,
+      "y": 380,
+      "width": 528,
+      "height": 178,
+      "displayOriginX": 269,
+      "displayOriginY": 764
+    },
+    "cat-eyes-bored": {
+      "path": "characters/cat/face/cat-eyes-bored.png",
+      "x": 414,
+      "y": 460,
+      "width": 528,
+      "height": 98,
+      "displayOriginX": 269,
+      "displayOriginY": 684
+    },
+    "cat-eyes-closed": {
+      "path": "characters/cat/face/cat-eyes-closed.png",
+      "x": 436,
+      "y": 467,
+      "width": 485,
+      "height": 54,
+      "displayOriginX": 247,
+      "displayOriginY": 677
+    },
+    "cat-eyelids-bored": {
+      "path": "characters/cat/face/cat-eyelids-bored.png",
+      "x": 402,
+      "y": 452,
+      "width": 551,
+      "height": 26,
+      "displayOriginX": 281,
+      "displayOriginY": 692
+    },
+    "cat-brows-neutral": {
+      "path": "characters/cat/face/cat-brows-neutral.png",
+      "x": 478,
+      "y": 274,
+      "width": 400,
+      "height": 45,
+      "displayOriginX": 205,
+      "displayOriginY": 870
+    },
+    "cat-brows-bored": {
+      "path": "characters/cat/face/cat-brows-bored.png",
+      "x": 480,
+      "y": 301,
+      "width": 394,
+      "height": 57,
+      "displayOriginX": 203,
+      "displayOriginY": 843
+    },
+    "cat-mouth-open": {
+      "path": "characters/cat/face/cat-mouth-open.png",
+      "x": 614,
+      "y": 531,
+      "width": 142,
+      "height": 101,
+      "displayOriginX": 69,
+      "displayOriginY": 613
+    },
+    "cat-mouth-closed": {
+      "path": "characters/cat/face/cat-mouth-closed.png",
+      "x": 611,
+      "y": 529,
+      "width": 148,
+      "height": 46,
+      "displayOriginX": 72,
+      "displayOriginY": 615
+    },
+    "cat-mouth-bored": {
+      "path": "characters/cat/face/cat-mouth-bored.png",
+      "x": 648,
+      "y": 531,
+      "width": 77,
+      "height": 44,
+      "displayOriginX": 35,
+      "displayOriginY": 613
+    },
+    "cat-eye-mask-open": {
+      "path": "characters/cat/face/cat-eye-mask-open.png",
+      "x": 433,
+      "y": 401,
+      "width": 491,
+      "height": 154,
+      "displayOriginX": 250,
+      "displayOriginY": 743
+    },
+    "cat-eye-mask-bored": {
+      "path": "characters/cat/face/cat-eye-mask-bored.png",
+      "x": 433,
+      "y": 460,
+      "width": 491,
+      "height": 95,
+      "displayOriginX": 250,
+      "displayOriginY": 684
+    }
+  }
+}

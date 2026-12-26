@@ -1,23 +1,18 @@
 import Phaser from "phaser";
+import { createHeart } from "../../ui/graphics/Heart";
 
 const PET_HEART_INTERVAL_MS = 1300;
 const HEARTS = [
-  { offset: -72, size: 28, color: "#ff9eb5" },
-  { offset: 0, size: 34, color: "#ffabb0" },
-  { offset: 72, size: 26, color: "#d3acf0" },
+  { offset: -72, size: 28, color: 0xff9eb5 },
+  { offset: 0, size: 34, color: 0xffabb0 },
+  { offset: 72, size: 26, color: 0xd3acf0 },
 ];
 
 export function createPetEffects(scene: Phaser.Scene, x: number, y: number) {
-  const active = new Set<Phaser.GameObjects.Text>();
+  const active = new Set<Phaser.GameObjects.Graphics>();
   let nextHeart = 0;
   function showHeart({ offset, size, color }: (typeof HEARTS)[number]) {
-    const heart = scene.add
-      .text(x + offset, y, "\u2665\uFE0E", {
-        fontFamily: "sans-serif",
-        fontSize: `${size}px`,
-        color,
-      })
-      .setOrigin(0.5);
+    const heart = createHeart(scene, color, size).setPosition(x + offset, y);
 
     active.add(heart);
     scene.tweens.add({
@@ -36,7 +31,6 @@ export function createPetEffects(scene: Phaser.Scene, x: number, y: number) {
   return {
     update(time: number, petting: boolean) {
       if (!petting) {
-        nextHeart = 0;
         return;
       }
       if (time >= nextHeart) {

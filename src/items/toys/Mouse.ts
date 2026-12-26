@@ -22,6 +22,7 @@ const HIT_HEIGHT = (VISIBLE_WIDTH * 1024) / 1365;
 const FLOOR_OFFSET = (VISIBLE_WIDTH * 416) / 1365;
 
 type MouseEvents = {
+  onFinish: () => void;
   onStart: (mouse: Phaser.GameObjects.Container) => void;
   onStop: (mouse: Phaser.GameObjects.Container) => void;
 };
@@ -132,6 +133,7 @@ export function createMouse(
       phase = 0;
       mouse.angle = 0;
       events.onStop(mouse);
+      events.onFinish();
     }
   };
 

@@ -1,6 +1,7 @@
 import { mkdir, readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import sharp from "sharp";
+import faceLayout from "../face-layout.json" with { type: "json" };
 
 // Ключ задаёт путь WebP, input — путь оригинала, если имена различаются.
 const assets = {
@@ -8,9 +9,10 @@ const assets = {
     input: "rooms/living-room/background-wide",
     quality: 94,
   },
-  "characters/cat/cat-base": { quality: 96 },
-  "characters/cat/cat-blink": { crop: [400, 365, 560, 205] },
-  "characters/cat/mouth/cat-mouth-closed": { crop: [607, 531, 160, 110] },
+  "characters/cat/cat-base": {},
+  ...Object.fromEntries(
+    Object.values(faceLayout.assets).map(({ path }) => [path.slice(0, -4), {}]),
+  ),
   "characters/cat/eyes/cat-iris": { width: 96 },
   "characters/cat/eyes/cat-pupil": { width: 88 },
   "characters/cat/eyes/cat-eye-highlight": { width: 32 },

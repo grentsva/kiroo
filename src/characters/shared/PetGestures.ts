@@ -2,6 +2,7 @@ import Phaser from "phaser";
 
 const TAP_MAX_MS = 350;
 const PET_DISTANCE = 20;
+const PET_EXIT_GRACE_MS = 150;
 const PET_IDLE_MS = 500;
 
 export function bindPetGestures(
@@ -10,6 +11,7 @@ export function bindPetGestures(
   onTap: () => void,
 ) {
   let lastStroke = 0;
+  let leftPetAt = 0;
   let press:
     | {
         pointer: Phaser.Input.Pointer;
@@ -54,6 +56,9 @@ export function bindPetGestures(
         : 0;
     press.x = pointer.worldX;
     press.y = pointer.worldY;
+    if (!inside && press.inside) {
+      leftPetAt = scene.time.now;
+    }
     press.inside = inside;
     if (!inside) press.canTap = false;
     if (step === 0) return;
@@ -97,7 +102,16 @@ export function bindPetGestures(
   scene.game.events.on(Phaser.Core.Events.HIDDEN, cancelPress);
   return {
     get petting() {
-      return press !== undefined && press.distance >= PET_DISTANCE;
+      return (
+        press !== undefined && press.inside && press.distance >= PET_DISTANCE
+      );
+    },
+    get pettingVisual() {
+      return (
+        press !== undefined &&
+        press.distance >= PET_DISTANCE &&
+        (press.inside || scene.time.now - leftPetAt < PET_EXIT_GRACE_MS)
+      );
     },
     update(time: number) {
       if (
