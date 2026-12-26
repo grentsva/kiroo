@@ -2,6 +2,8 @@
 
 **Made with love, for Kira. ❤️**
 
+[Играть в Kiroo](https://grentsva.github.io/kiroo/)
+
 Kiroo — уютная интерактивная игра о заботе о виртуальном питомце,
 созданная для детей дошкольного возраста.
 
@@ -78,6 +80,17 @@ npm run dev:lan
 | `npm run build`           | Проверка типов и production-сборка  |
 
 Результат production-сборки размещается в `dist/`.
+
+## Публикация на GitHub Pages
+
+В настройках репозитория выберите **Settings → Pages → Build and deployment → Source → GitHub Actions**.
+После каждого push в `main` GitHub Actions проверяет код, собирает игру с базовым путём
+`/kiroo/` и публикует содержимое `dist/`. Для ручной публикации выберите
+**Actions → Deploy Kiroo to GitHub Pages → Run workflow** и ветку `main`.
+Для других веток задания пропускаются.
+
+Если менялись оригиналы графики, заранее выполните `npm run assets:optimize`
+и включите обновлённые WebP в репозиторий. Локальная разработка по-прежнему использует путь `/`.
 
 ## Проверка PWA и офлайн-режима
 
