@@ -1,6 +1,6 @@
 {
   "name": "kiroo",
-  "version": "0.1.14",
+  "version": "0.1.15",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,8 +12,8 @@
     "test": "node --test",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src",
-    "format": "prettier --write src index.html package.json tsconfig.json eslint.config.js README.md",
-    "format:check": "prettier --check src index.html package.json tsconfig.json eslint.config.js README.md"
+    "format": "prettier --write src tests scripts vite.config.ts index.html package.json tsconfig.json eslint.config.js README.md",
+    "format:check": "prettier --check src tests scripts vite.config.ts index.html package.json tsconfig.json eslint.config.js README.md"
   },
   "dependencies": {
     "phaser": "4.3.0"
@@ -22,10 +22,10 @@
     "@eslint/js": "10.0.1",
     "eslint": "10.17.0",
     "prettier": "3.10.3",
-    "sharp": "^0.35.6",
+    "sharp": "0.35.6",
     "typescript": "6.0.3",
     "typescript-eslint": "8.77.0",
     "vite": "8.4.6",
-    "vite-plugin-pwa": "^2.0.0"
+    "vite-plugin-pwa": "2.0.0"
   }
 }

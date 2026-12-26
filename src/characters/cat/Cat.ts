@@ -67,7 +67,7 @@ export function createCat(
     onTap();
   });
   function activity(): PetActivity {
-    if (anger.stage !== "sulking" && gestures.pettingVisual) return "petting";
+    if (!anger.sulking && gestures.pettingVisual) return "petting";
     return jump ? "jumping" : "idle";
   }
 
@@ -82,7 +82,7 @@ export function createCat(
   }
 
   function startJump() {
-    if (anger.stage === "sulking") {
+    if (anger.sulking) {
       grumble();
       return false;
     }
@@ -105,7 +105,7 @@ export function createCat(
     gestures.update(time);
     grumbleCooldown = Math.max(0, grumbleCooldown - delta);
     anger.update(delta, gestures.petting);
-    if (anger.stage === "sulking" && gestures.petting && !wasPetting) grumble();
+    if (anger.sulking && gestures.petting && !wasPetting) grumble();
     wasPetting = gestures.petting;
   }
 
@@ -173,13 +173,13 @@ export function createCat(
     },
     react: startJump,
     get petting() {
-      return anger.stage !== "sulking" && gestures.petting;
+      return !anger.sulking && gestures.petting;
     },
     get sulking() {
-      return anger.stage === "sulking";
+      return anger.sulking;
     },
     lookAt(target: GazeTarget) {
-      if (anger.stage === "sulking") grumble();
+      if (anger.sulking) grumble();
       eyes.lookAt(target);
     },
     clearLookTarget: eyes.clearLookTarget,

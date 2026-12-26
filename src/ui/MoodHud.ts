@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { createOneShot } from "../audio/effects";
-import type { PetState } from "../characters/shared/PetState";
+import { MAX_MOOD, type PetState } from "../characters/shared/PetState";
 import { createHeart } from "./graphics/Heart";
 
 const RADIUS = 36;
@@ -8,7 +8,6 @@ const TOP_MARGIN = 16;
 const TRACK_RADIUS = 28;
 const TRACK_WIDTH = 6;
 const START_ANGLE = -Math.PI / 2;
-const FULL_MOOD = 100;
 const MOOD_MAX_VOLUME = 0.25;
 const TRANSITION_MS = 360;
 const HALF_BEAT_MS = 180;
@@ -26,7 +25,10 @@ export function createMoodHud(
   const heart = createHeart(scene, 0xf47f98);
   const hud = scene.add.container(0, 0, [base, fill, heart]).setDepth(1);
   const maxSound = createOneShot(scene, ["mood-max"], MOOD_MAX_VOLUME);
-  hud.once("destroy", maxSound.destroy);
+  hud.once("destroy", () => {
+    scene.tweens.killTweensOf(heart);
+    maxSound.destroy();
+  });
 
   base.fillStyle(0x784338, 0.035);
   for (let i = 0; i < 6; i++) base.fillCircle(0, 3, RADIUS + i);
@@ -52,11 +54,11 @@ export function createMoodHud(
     fill.clear();
     if (mood === 0) return;
     fill.lineStyle(TRACK_WIDTH, PINK);
-    if (mood === FULL_MOOD) {
+    if (mood === MAX_MOOD) {
       fill.strokeCircle(0, 0, TRACK_RADIUS);
       return;
     }
-    const end = START_ANGLE + (mood / FULL_MOOD) * 2 * Math.PI;
+    const end = START_ANGLE + (mood / MAX_MOOD) * 2 * Math.PI;
     fill.beginPath().arc(0, 0, TRACK_RADIUS, START_ANGLE, end).strokePath();
     fill.fillStyle(PINK).fillCircle(0, -TRACK_RADIUS, TRACK_WIDTH / 2);
     fill.fillCircle(
@@ -71,7 +73,7 @@ export function createMoodHud(
   let target = displayed;
   let elapsed = 0;
   draw(displayed);
-  if (target === FULL_MOOD) pulse();
+  if (target === MAX_MOOD) pulse();
 
   return {
     place(centerX: number, safeTop: number) {
@@ -79,10 +81,10 @@ export function createMoodHud(
     },
     update(delta: number) {
       if (target !== pet.mood) {
-        if (pet.mood === FULL_MOOD) {
+        if (pet.mood === MAX_MOOD) {
           pulse();
           maxSound.play();
-        } else if (target === FULL_MOOD) {
+        } else if (target === MAX_MOOD) {
           scene.tweens.killTweensOf(heart);
           scene.tweens.add({
             targets: heart,

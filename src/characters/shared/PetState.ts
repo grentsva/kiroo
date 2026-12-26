@@ -1,11 +1,10 @@
 export type PetActivity = "idle" | "jumping" | "petting";
-export type PetEyeState = "open" | "bored" | "closed" | "angry";
-export type PetMouthState = "open" | "bored" | "closed" | "angry";
+export type PetEyeState = "open" | "bored" | "closed";
 
 export type GazeTarget = { readonly x: number; readonly y: number };
 
 const MIN_MOOD = 0;
-const MAX_MOOD = 100;
+export const MAX_MOOD = 100;
 const INITIAL_MOOD = 33;
 const HAPPY_THRESHOLD = 80;
 const CONTENT_THRESHOLD = 40;

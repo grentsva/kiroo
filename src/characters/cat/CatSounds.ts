@@ -13,8 +13,8 @@ export function createCatSounds(scene: Phaser.Scene) {
   const meow = createOneShot(scene, MEOW_KEYS, MEOW_VOLUME);
   const reactions = {
     angry: createOneShot(scene, ["meow-angry"], ANGRY_MEOW_VOLUME),
-    furious: createOneShot(scene, ["cat-furious"], ANGRY_MEOW_VOLUME),
-    sulking: createOneShot(scene, ["cat-sulking"], ANGRY_MEOW_VOLUME),
+    furious: createOneShot(scene, ["meow-furious"], ANGRY_MEOW_VOLUME),
+    sulking: createOneShot(scene, ["meow-sulking"], ANGRY_MEOW_VOLUME),
   };
   let active = meow;
   const purr = createLoop(

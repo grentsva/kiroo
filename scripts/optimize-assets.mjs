@@ -1,4 +1,4 @@
-import { mkdir, readFile } from "node:fs/promises";
+import { mkdir, readdir, readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import sharp from "sharp";
 import faceLayout from "../face-layout.json" with { type: "json" };
@@ -11,7 +11,10 @@ const assets = {
   },
   "characters/cat/cat-base": {},
   ...Object.fromEntries(
-    Object.values(faceLayout.assets).map(({ path }) => [path.slice(0, -4), {}]),
+    Object.values(faceLayout.assets).map(({ path }) => [
+      path.replace(/\.png$/, ""),
+      {},
+    ]),
   ),
   "characters/cat/eyes/cat-iris": { width: 96 },
   "characters/cat/eyes/cat-pupil": { width: 88 },
@@ -34,6 +37,8 @@ function report(name, before, after) {
   );
 }
 
+const outputDir = resolve(import.meta.dirname, "../public/assets");
+const expected = new Set();
 let inputBytes = 0;
 let outputBytes = 0;
 let inputPixels = 0;
@@ -44,11 +49,8 @@ for (const [name, { input = name, crop, width, quality }] of Object.entries(
   const original = await readFile(
     resolve(import.meta.dirname, "../art/assets", input + ".png"),
   );
-  const output = resolve(
-    import.meta.dirname,
-    "../public/assets",
-    name + ".webp",
-  );
+  const output = resolve(outputDir, name + ".webp");
+  expected.add(output);
   const image = sharp(original);
   const source = await image.metadata();
   if (crop) {
@@ -76,3 +78,12 @@ for (const [name, { input = name, crop, width, quality }] of Object.entries(
 }
 report("Всего графики", inputBytes, outputBytes);
 report("Декодированные текстуры RGBA", inputPixels * 4, outputPixels * 4);
+
+for (const file of await readdir(outputDir, {
+  recursive: true,
+  withFileTypes: true,
+})) {
+  if (!file.isFile() || !/\.webp$/i.test(file.name)) continue;
+  const path = resolve(file.parentPath, file.name);
+  if (!expected.has(path)) console.warn("Незарегистрированный WebP:", path);
+}

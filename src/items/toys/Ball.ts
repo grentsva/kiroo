@@ -50,7 +50,7 @@ export function createBall(
     });
 
   let speed = 0;
-  let dragging = false;
+  let dragging: Phaser.Input.Pointer | undefined;
   let lastMove = 0;
   const rolling = createLoop(
     scene,
@@ -81,8 +81,8 @@ export function createBall(
     if (distance !== 0) events.onMove(fromX, x);
   };
 
-  ball.on("dragstart", () => {
-    dragging = true;
+  ball.on("dragstart", (pointer: Phaser.Input.Pointer) => {
+    dragging = pointer;
     events.onGrab(ball);
     speed = 0;
     lastMove = performance.now();
@@ -94,13 +94,23 @@ export function createBall(
     lastMove = now;
     move(x);
   });
-  ball.on("dragend", () => {
-    dragging = false;
+  ball.on("dragend", (pointer: Phaser.Input.Pointer) => {
+    if (pointer !== dragging) return;
+    dragging = undefined;
     if (performance.now() - lastMove > RELEASE_PAUSE_MS) speed = 0;
     if (speed === 0) events.onStop(ball);
   });
 
-  const roll = (_time: number, delta: number) => {
+  function cancelDrag() {
+    if (!dragging) return;
+    scene.input.setDragState(dragging, 0);
+    if (ball.input) ball.input.dragState = 0;
+    dragging = undefined;
+    speed = 0;
+    events.onStop(ball);
+  }
+
+  const roll = (delta: number) => {
     if (dragging || speed === 0) return;
     // Интегрируем экспоненциальное замедление независимо от частоты кадров.
     const decay = Math.exp((-ROLL_FRICTION * delta) / 1000);
@@ -110,12 +120,12 @@ export function createBall(
     move(ball.x + distance);
     if (speed === 0) events.onStop(ball);
   };
-  function update(time: number, delta: number) {
+  function update(_time: number, delta: number) {
     // Возврат в сузившуюся область не считается движением игрушки.
     ball.x = shadow.x = clampX(ball.x);
     shadow.y = Math.min(floorY, bounds.bottom);
     ball.y = shadow.y - BALL_RADIUS;
-    roll(time, delta);
+    roll(delta);
     // Скорость ввода может сохраняться при удержании. Звучит только пройденный путь.
     if (delta <= 0) return;
     const speedSample = (travelled * 1000) / delta;
@@ -127,8 +137,12 @@ export function createBall(
       delta,
     );
   }
+  scene.game.events.on(Phaser.Core.Events.BLUR, cancelDrag);
+  scene.game.events.on(Phaser.Core.Events.HIDDEN, cancelDrag);
   scene.events.on(Phaser.Scenes.Events.UPDATE, update);
   ball.once("destroy", () => {
+    scene.game.events.off(Phaser.Core.Events.BLUR, cancelDrag);
+    scene.game.events.off(Phaser.Core.Events.HIDDEN, cancelDrag);
     scene.events.off(Phaser.Scenes.Events.UPDATE, update);
     rolling.destroy();
     events.onStop(ball);

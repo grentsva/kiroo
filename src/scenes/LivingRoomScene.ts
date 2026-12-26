@@ -30,8 +30,8 @@ export class LivingRoomScene extends Phaser.Scene {
     for (const key of [
       ...MEOW_KEYS,
       "meow-angry",
-      "cat-furious",
-      "cat-sulking",
+      "meow-furious",
+      "meow-sulking",
       "purr",
     ]) {
       this.load.audio(key, `assets/audio/characters/cat/${key}.mp3`);
@@ -126,6 +126,7 @@ export class LivingRoomScene extends Phaser.Scene {
     );
 
     const { x, y } = RUG_CENTER;
+    const cat = createCat(this, x, y, this.pet, () => this.pet.onTap());
     createSpray(
       this,
       WINDOW_SILL,
@@ -133,7 +134,6 @@ export class LivingRoomScene extends Phaser.Scene {
       (px, py) => cat.containsPoint(px, py),
       (continuous) => cat.anger(continuous),
     );
-    const cat = createCat(this, x, y, this.pet, () => this.pet.onTap());
     const updateMood = (_time: number, delta: number) => {
       if (!document.hidden && document.hasFocus()) {
         this.pet.update(delta, cat.petting);
@@ -153,19 +153,29 @@ export class LivingRoomScene extends Phaser.Scene {
     });
 
     let nextReaction = 0;
+    let attemptedDirection = 0;
     createBall(this, 750, y + 60, toyBounds, {
-      onGrab: cat.lookAt,
+      onGrab: (ball) => {
+        attemptedDirection = 0;
+        cat.lookAt(ball);
+      },
       onStop: cat.clearLookTarget,
       onMove: (fromX, toX) => {
         const direction = Math.sign(toX - fromX);
         // Учитываем и быстрый жест, пересекающий всю зону за один кадр.
-        if (
+        const approaching =
           direction * (x - fromX) > 0 &&
-          direction * (x - toX) <= REACTION_DISTANCE &&
-          this.time.now >= nextReaction
-        ) {
+          direction * (x - toX) <= REACTION_DISTANCE;
+        if (!approaching) {
+          attemptedDirection = 0;
+          return;
+        }
+        if (attemptedDirection === direction || this.time.now < nextReaction)
+          return;
+        attemptedDirection = direction;
+        if (cat.react()) {
           nextReaction = this.time.now + REACTION_COOLDOWN_MS;
-          if (cat.react()) this.pet.onBallReaction();
+          this.pet.onBallReaction();
         }
       },
     });

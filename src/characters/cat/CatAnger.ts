@@ -13,10 +13,14 @@ const sulkingStart = furiousStart + SULKING_MS;
 
 export class CatAnger {
   private remaining = 0;
-  private lastHitStage: AngerStage | undefined;
+  private series?: { stage: AngerStage; remaining: number };
+
+  get sulking() {
+    return this.remaining > furiousStart;
+  }
 
   get stage(): AngerStage | undefined {
-    if (this.remaining > furiousStart) return "sulking";
+    if (this.sulking) return "sulking";
     if (this.remaining > ANGRY_MS) return "furious";
     if (this.remaining > 0) return "angry";
     return undefined;
@@ -24,15 +28,17 @@ export class CatAnger {
 
   hit(continuous: boolean): AngerStage | undefined {
     const current = this.stage;
-    const previous = continuous ? (this.lastHitStage ?? current) : current;
-    this.remaining =
-      previous === "sulking" || previous === "furious"
-        ? sulkingStart
-        : previous === "angry"
-          ? furiousStart
-          : ANGRY_MS;
-    this.lastHitStage = this.stage === "sulking" ? undefined : this.stage;
-    return current === "sulking" ? undefined : this.stage;
+    const previous = continuous ? (this.series?.stage ?? current) : current;
+    if (!previous) this.remaining = ANGRY_MS;
+    else if (previous === "angry") this.remaining = furiousStart;
+    else this.remaining = sulkingStart;
+
+    const stage = this.stage;
+    this.series =
+      stage && stage !== "sulking"
+        ? { stage, remaining: SERIES_MS }
+        : undefined;
+    return current === "sulking" ? undefined : stage;
   }
 
   update(delta: number, petting: boolean) {
@@ -42,13 +48,13 @@ export class CatAnger {
       Math.max(0, this.remaining - furiousStart),
     );
     const rest = delta - sulkingTime;
-    this.remaining -= sulkingTime + rest * (petting ? PETTING_SPEED : 1);
+    this.remaining = Math.max(
+      0,
+      this.remaining - sulkingTime - rest * (petting ? PETTING_SPEED : 1),
+    );
 
-    // Отрицательный остаток измеряет паузу после Angry до следующей порции воды.
-    const start = this.lastHitStage === "furious" ? furiousStart : ANGRY_MS;
-    if (petting || start - this.remaining > SERIES_MS) {
-      this.lastHitStage = undefined;
-    }
-    if (!this.lastHitStage) this.remaining = Math.max(0, this.remaining);
+    if (!this.series) return;
+    if (petting || delta > this.series.remaining) this.series = undefined;
+    else this.series.remaining -= delta;
   }
 }
