@@ -55,6 +55,7 @@ export class LivingRoomScene extends Phaser.Scene {
     const centerX = GAME_WIDTH / 2;
     const centerY = GAME_HEIGHT / 2;
     const camera = this.cameras.main.setZoom(RENDER_SCALE);
+    const toyBounds = new Phaser.Geom.Rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT);
     const resize = () => {
       const { width, height } = this.scale.parentSize;
       if (!width || !height) return;
@@ -66,6 +67,25 @@ export class LivingRoomScene extends Phaser.Scene {
         return;
       }
       camera.centerOn(centerX, centerY);
+
+      // Учитываем только часть безопасных отступов, которая попадает внутрь canvas.
+      const canvas = this.game.canvas;
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const style = getComputedStyle(canvas);
+      const inset = (side: string) =>
+        parseFloat(style.getPropertyValue(`--safe-${side}`)) || 0;
+      const units = camera.displayWidth / rect.width;
+      const left = Math.max(0, inset("left") - rect.left) * units;
+      const right = Math.max(0, inset("right") - (width - rect.right)) * units;
+      const bottom =
+        Math.max(0, inset("bottom") - (height - rect.bottom)) * units;
+      toyBounds.setTo(
+        centerX - camera.displayWidth / 2 + left,
+        0,
+        camera.displayWidth - left - right,
+        GAME_HEIGHT - bottom,
+      );
     };
     this.scale.on(Phaser.Scale.Events.RESIZE, resize);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -81,13 +101,13 @@ export class LivingRoomScene extends Phaser.Scene {
 
     const { x, y } = RUG_CENTER;
     const cat = createCat(this, x, y);
-    createMouse(this, 255, y + 128, {
+    createMouse(this, 255, y + 128, toyBounds, {
       onStart: cat.lookAt,
       onStop: cat.clearLookTarget,
     });
 
     let nextReaction = 0;
-    createBall(this, 750, y + 60, {
+    createBall(this, 750, y + 60, toyBounds, {
       onGrab: cat.lookAt,
       onStop: cat.clearLookTarget,
       onMove: (fromX, toX) => {

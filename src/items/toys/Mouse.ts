@@ -36,6 +36,7 @@ export function createMouse(
   scene: Phaser.Scene,
   startX: number,
   floorY: number,
+  bounds: Phaser.Geom.Rectangle,
   events: MouseEvents,
 ) {
   const shadow = scene.add.graphics().setPosition(startX, floorY);
@@ -60,7 +61,6 @@ export function createMouse(
     .container(startX, floorY - FLOOR_OFFSET, [body, key])
     .setSize(HIT_WIDTH, HIT_HEIGHT)
     .setInteractive({ useHandCursor: true });
-  const camera = scene.cameras.main;
   let direction = 1;
   let remaining = 0;
   let phase = 0;
@@ -84,9 +84,10 @@ export function createMouse(
   });
 
   const run = (_time: number, delta: number) => {
-    const range = (camera.displayWidth - HIT_WIDTH) / 2;
-    const left = camera.midPoint.x - range;
-    const right = camera.midPoint.x + range;
+    const left = bounds.left + HIT_WIDTH / 2;
+    const right = bounds.right - HIT_WIDTH / 2;
+    mouse.y = Math.min(floorY - FLOOR_OFFSET, bounds.bottom - HIT_HEIGHT / 2);
+    shadow.y = mouse.y + FLOOR_OFFSET;
     mouse.x = shadow.x = Phaser.Math.Clamp(mouse.x, left, right);
     if (remaining === 0) {
       running.update(0, delta);
@@ -103,13 +104,15 @@ export function createMouse(
     const step = Math.min(delta, remaining);
     const before = remaining;
     remaining -= step;
-    mouse.x += direction * (distanceLeft(before) - distanceLeft(remaining));
-    while (direction > 0 ? mouse.x >= right : mouse.x <= left) {
-      const edge = direction > 0 ? right : left;
-      // Сохраняем часть пути, пройденную после касания границы.
-      mouse.x = 2 * edge - mouse.x;
-      direction *= -1;
-      mouse.scaleX = direction;
+    if (right > left) {
+      mouse.x += direction * (distanceLeft(before) - distanceLeft(remaining));
+      while (direction > 0 ? mouse.x >= right : mouse.x <= left) {
+        const edge = direction > 0 ? right : left;
+        // Сохраняем часть пути, пройденную после касания границы.
+        mouse.x = 2 * edge - mouse.x;
+        direction *= -1;
+        mouse.scaleX = direction;
+      }
     }
     shadow.x = mouse.x;
     phase = (phase + step) % ROCK_PERIOD_MS;

@@ -23,6 +23,7 @@ export function createBall(
   scene: Phaser.Scene,
   startX: number,
   floorY: number,
+  bounds: Phaser.Geom.Rectangle,
   events: BallEvents,
 ) {
   const shadow = scene.add.graphics().setPosition(startX, floorY);
@@ -60,13 +61,11 @@ export function createBall(
   let travelled = 0;
   let audibleSpeed = 0;
 
-  const camera = scene.cameras.main;
   function clampX(x: number) {
-    const range = camera.displayWidth / 2 - BALL_RADIUS;
     return Phaser.Math.Clamp(
       x,
-      camera.midPoint.x - range,
-      camera.midPoint.x + range,
+      bounds.left + BALL_RADIUS,
+      bounds.right - BALL_RADIUS,
     );
   }
 
@@ -113,6 +112,8 @@ export function createBall(
   function update(time: number, delta: number) {
     // Возврат в сузившуюся область не считается движением игрушки.
     ball.x = shadow.x = clampX(ball.x);
+    shadow.y = Math.min(floorY, bounds.bottom);
+    ball.y = shadow.y - BALL_RADIUS;
     roll(time, delta);
     // Скорость ввода может сохраняться при удержании. Звучит только пройденный путь.
     if (delta <= 0) return;
