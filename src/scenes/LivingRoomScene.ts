@@ -1,4 +1,6 @@
 import Phaser from "phaser";
+import faceLayout from "../../face-layout.json";
+import type { PetState } from "../characters/shared/PetState";
 import { createBall } from "../items/toys/Ball";
 import { createCat } from "../characters/cat/Cat";
 import { MEOW_KEYS } from "../characters/cat/CatSounds";
@@ -10,12 +12,17 @@ import {
   renderWidth,
 } from "../config/gameSize";
 import { createMouse } from "../items/toys/Mouse";
+import { createMoodHud } from "../ui/MoodHud";
 
 const RUG_CENTER = { x: 506, y: 608 };
 const REACTION_DISTANCE = 155;
 const REACTION_COOLDOWN_MS = 1500;
 
 export class LivingRoomScene extends Phaser.Scene {
+  constructor(private readonly pet: PetState) {
+    super();
+  }
+
   preload() {
     this.load.setBaseURL(import.meta.env.BASE_URL);
     for (const key of [...MEOW_KEYS, "purr"]) {
@@ -33,11 +40,9 @@ export class LivingRoomScene extends Phaser.Scene {
       "highlight",
       "assets/characters/cat/eyes/cat-eye-highlight.webp",
     );
-    this.load.image("cat-blink", "assets/characters/cat/cat-blink.webp");
-    this.load.image(
-      "cat-mouth-closed",
-      "assets/characters/cat/mouth/cat-mouth-closed.webp",
-    );
+    for (const [key, { path }] of Object.entries(faceLayout.assets)) {
+      this.load.image(key, `assets/${path.replace(/\.png$/, ".webp")}`);
+    }
     this.load.image("ball", "assets/items/toys/ball/ball.webp");
     this.load.image("mouse-body", "assets/items/toys/mouse/mouse-body.webp");
     this.load.image("mouse-key", "assets/items/toys/mouse/mouse-key.webp");
@@ -55,6 +60,8 @@ export class LivingRoomScene extends Phaser.Scene {
     const centerX = GAME_WIDTH / 2;
     const centerY = GAME_HEIGHT / 2;
     const camera = this.cameras.main.setZoom(RENDER_SCALE);
+    const moodHud = createMoodHud(this, this.pet);
+    const toyBounds = new Phaser.Geom.Rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT);
     const resize = () => {
       const { width, height } = this.scale.parentSize;
       if (!width || !height) return;
@@ -66,6 +73,27 @@ export class LivingRoomScene extends Phaser.Scene {
         return;
       }
       camera.centerOn(centerX, centerY);
+
+      // Учитываем только часть безопасных отступов, которая попадает внутрь canvas.
+      const canvas = this.game.canvas;
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const style = getComputedStyle(canvas);
+      const inset = (side: string) =>
+        parseFloat(style.getPropertyValue(`--safe-${side}`)) || 0;
+      const units = camera.displayWidth / rect.width;
+      const top = Math.max(0, inset("top") - rect.top) * units;
+      const left = Math.max(0, inset("left") - rect.left) * units;
+      const right = Math.max(0, inset("right") - (width - rect.right)) * units;
+      const bottom =
+        Math.max(0, inset("bottom") - (height - rect.bottom)) * units;
+      moodHud.place(centerX + (left - right) / 2, top);
+      toyBounds.setTo(
+        centerX - camera.displayWidth / 2 + left,
+        0,
+        camera.displayWidth - left - right,
+        GAME_HEIGHT - bottom,
+      );
     };
     this.scale.on(Phaser.Scale.Events.RESIZE, resize);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -80,14 +108,25 @@ export class LivingRoomScene extends Phaser.Scene {
     );
 
     const { x, y } = RUG_CENTER;
-    const cat = createCat(this, x, y);
-    createMouse(this, 255, y + 128, {
+    const cat = createCat(this, x, y, this.pet, () => this.pet.onTap());
+    const updateMood = (_time: number, delta: number) => {
+      if (!document.hidden && document.hasFocus()) {
+        this.pet.update(delta, cat.petting);
+      }
+      moodHud.update(delta);
+    };
+    this.events.on(Phaser.Scenes.Events.POST_UPDATE, updateMood);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.events.off(Phaser.Scenes.Events.POST_UPDATE, updateMood);
+    });
+    createMouse(this, 255, y + 128, toyBounds, {
+      onFinish: () => this.pet.onMouseFinish(),
       onStart: cat.lookAt,
       onStop: cat.clearLookTarget,
     });
 
     let nextReaction = 0;
-    createBall(this, 750, y + 60, {
+    createBall(this, 750, y + 60, toyBounds, {
       onGrab: cat.lookAt,
       onStop: cat.clearLookTarget,
       onMove: (fromX, toX) => {
@@ -99,7 +138,7 @@ export class LivingRoomScene extends Phaser.Scene {
           this.time.now >= nextReaction
         ) {
           nextReaction = this.time.now + REACTION_COOLDOWN_MS;
-          cat.react();
+          if (cat.react()) this.pet.onBallReaction();
         }
       },
     });
