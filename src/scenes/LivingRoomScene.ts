@@ -27,7 +27,13 @@ export class LivingRoomScene extends Phaser.Scene {
 
   preload() {
     this.load.setBaseURL(import.meta.env.BASE_URL);
-    for (const key of [...MEOW_KEYS, "meow-angry", "purr"]) {
+    for (const key of [
+      ...MEOW_KEYS,
+      "meow-angry",
+      "cat-furious",
+      "cat-sulking",
+      "purr",
+    ]) {
       this.load.audio(key, `assets/audio/characters/cat/${key}.mp3`);
     }
     this.load.audio("ball-roll", "assets/audio/items/toys/ball/roll.mp3");
@@ -125,9 +131,7 @@ export class LivingRoomScene extends Phaser.Scene {
       WINDOW_SILL,
       sprayBounds,
       (px, py) => cat.containsPoint(px, py),
-      () => {
-        cat.anger();
-      },
+      (continuous) => cat.anger(continuous),
     );
     const cat = createCat(this, x, y, this.pet, () => this.pet.onTap());
     const updateMood = (_time: number, delta: number) => {
@@ -141,7 +145,9 @@ export class LivingRoomScene extends Phaser.Scene {
       this.events.off(Phaser.Scenes.Events.POST_UPDATE, updateMood);
     });
     createMouse(this, 255, y + 128, toyBounds, {
-      onFinish: () => this.pet.onMouseFinish(),
+      onFinish: () => {
+        if (!cat.sulking) this.pet.onMouseFinish();
+      },
       onStart: cat.lookAt,
       onStop: cat.clearLookTarget,
     });

@@ -1,3 +1,4 @@
+import type { AngerStage } from "./CatAnger";
 import Phaser from "phaser";
 import faceLayout from "../../../face-layout.json";
 import { createFacePart } from "./CatExpression";
@@ -54,17 +55,19 @@ function createEyeLayers(
     open: source("cat-eye-mask-open"),
     bored: source("cat-eye-mask-bored"),
     angry: source("cat-eye-mask-angry"),
+    furious: source("cat-eye-mask-furious"),
+    sulking: source("cat-eye-mask-sulking"),
   };
   const ctx = texture.context;
   let drawnX = 0;
   let drawnY = 0;
   let drawnSize = 0;
-  let previousShape: PetEyeState | undefined;
+  let previousShape: PetEyeState | AngerStage | undefined;
 
   // Маска неподвижна в координатах мордочки. Внутри неё движется только взгляд.
   gaze.once("destroy", () => scene.textures.remove(texture.key));
   return (
-    shape: PetEyeState,
+    shape: PetEyeState | AngerStage,
     offsetX: number,
     offsetY: number,
     pupilSize: number,
@@ -152,12 +155,16 @@ export function createCatEyes(
   let returnAt = 0;
   const restY = EYE_Y - faceLayout.canvas.originY;
 
-  function update(time: number, delta: number, expression: PetEyeState) {
+  function update(
+    time: number,
+    delta: number,
+    expression: PetEyeState | AngerStage,
+  ) {
     const shape = openTimer ? "closed" : expression;
     // Позиция лап в покое не зависит от дыхания и прыжка.
-    const distance = target
-      ? Math.hypot(target.x - x, target.y - y)
-      : PUPIL_FAR;
+    const sulking = expression === "sulking";
+    const distance =
+      target && !sulking ? Math.hypot(target.x - x, target.y - y) : PUPIL_FAR;
     const proximity =
       1 - Phaser.Math.SmoothStep(distance, PUPIL_NEAR, PUPIL_FAR);
     const desired = PUPIL_MIN + (PUPIL_MAX - PUPIL_MIN) * proximity;
@@ -165,14 +172,18 @@ export function createCatEyes(
     pupilSize =
       desired +
       (pupilSize - desired) * Math.pow(0.05, delta / PUPIL_TRANSITION_MS);
-    if (target || time >= returnAt) {
-      const dx = target ? target.x - cat.x : 0;
-      const dy = target ? target.y - (cat.y + restY * cat.scaleY) : 0;
+    if (sulking || target || time >= returnAt) {
+      const dx = sulking ? -1 : target ? target.x - cat.x : 0;
+      const dy = sulking
+        ? 0
+        : target
+          ? target.y - (cat.y + restY * cat.scaleY)
+          : 0;
       // Нормализованное направление ограничивает взгляд эллипсом внутри белков.
       const length = Math.max(1, Math.hypot(dx, dy));
       const targetX = (GAZE_RANGE_X * dx) / length;
       const targetY = (GAZE_RANGE_Y * dy) / length;
-      const smoothing = 1 - Math.exp(-delta / (target ? 85 : 180));
+      const smoothing = 1 - Math.exp(-delta / (target || sulking ? 85 : 180));
       offsetX += (targetX - offsetX) * smoothing;
       offsetY += (targetY - offsetY) * smoothing;
     }

@@ -1,3 +1,4 @@
+import type { AngerStage } from "./CatAnger";
 import type Phaser from "phaser";
 import faceLayout from "../../../face-layout.json";
 import type {
@@ -31,12 +32,12 @@ export function createCatExpression(cat: Phaser.GameObjects.Container) {
     emotion: PetState["emotion"],
     activity: PetActivity,
     watching: boolean,
-    angry: boolean,
-  ): PetEyeState {
+    angry: AngerStage | undefined,
+  ): PetEyeState | AngerStage {
     if (angry) {
-      brows("cat-brows-angry");
-      mouth("cat-mouth-angry");
-      return "angry";
+      brows(`cat-brows-${angry}`);
+      mouth(`cat-mouth-${angry}`);
+      return angry;
     }
     const atRest = activity === "idle" && !watching;
     const bored = atRest && emotion === "bored";

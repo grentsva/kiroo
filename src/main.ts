@@ -6,6 +6,7 @@ import { LivingRoomScene } from "./scenes/LivingRoomScene";
 new Phaser.Game({
   type: Phaser.AUTO,
   parent: "game",
+  input: { activePointers: 2 },
   backgroundColor: "#fff8eb",
   scale: {
     width: GAME_WIDTH * RENDER_SCALE,

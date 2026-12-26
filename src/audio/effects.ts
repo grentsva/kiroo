@@ -67,11 +67,13 @@ export function createOneShot(
     if (previous?.isPlaying) previous.stop();
     if (next.play({ volume })) previous = next;
   }
-  const cleanup = stopOnBlur(scene, () => {
+  function stop() {
     scene.events.off(Phaser.Scenes.Events.POST_UPDATE, play);
     if (previous?.isPlaying || previous?.isPaused) previous.stop();
-  });
+  }
+  const cleanup = stopOnBlur(scene, stop);
   return {
+    stop,
     play() {
       if (!clips.length) return;
       // Первый жест может предшествовать разблокировке Phaser на несколько кадров.

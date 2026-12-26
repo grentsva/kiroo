@@ -1,3 +1,4 @@
+import type { AngerStage } from "./CatAnger";
 import Phaser from "phaser";
 import type { PetActivity } from "../shared/PetState";
 
@@ -9,7 +10,11 @@ const TAIL_IDLE = { amplitude: 6, periodMs: 3600 };
 const TAIL_WATCH = { amplitude: 8, periodMs: 2300 };
 const TAIL_PETTING = { amplitude: 8, periodMs: 2800 };
 const TAIL_JUMP = { amplitude: 12, periodMs: 850 };
-const TAIL_ANGRY = { amplitude: 9, periodMs: 1800 };
+const TAIL_ANGER = {
+  angry: { amplitude: 9, periodMs: 1800 },
+  furious: { amplitude: 14, periodMs: 950 },
+  sulking: { amplitude: 4, periodMs: 4200 },
+};
 const TAIL_BLEND_MS = 180;
 
 export function createCatTail(
@@ -34,10 +39,10 @@ export function createCatTail(
     delta: number,
     activity: PetActivity,
     watching: boolean,
-    angry: boolean,
+    angry: AngerStage | undefined,
   ) {
     const motion = angry
-      ? TAIL_ANGRY
+      ? TAIL_ANGER[angry]
       : activity === "petting"
         ? TAIL_PETTING
         : activity === "jumping"

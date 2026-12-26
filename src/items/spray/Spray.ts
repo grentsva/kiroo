@@ -1,11 +1,11 @@
+import timing from "./timing.json";
 import Phaser from "phaser";
 import { createOneShot } from "../../audio/effects";
 
 const SPRAY_VOLUME = 0.25;
 const BOTTLE_WIDTH = 52;
 const NOZZLE = { x: -25, y: -82 };
-const COOLDOWN_MS = 3000;
-const INTERVAL_MS = 400;
+const { COOLDOWN_MS, INTERVAL_MS } = timing;
 const RETURN_MS = 300;
 const FLIGHT_MS = 570;
 const FADE_MS = 160;
@@ -20,7 +20,7 @@ export function createSpray(
   base: Point,
   bounds: Phaser.Geom.Rectangle,
   hitsCat: (x: number, y: number) => boolean,
-  onHit: () => void,
+  onHit: (continuous: boolean) => void,
 ) {
   const shadow = scene.add.graphics().setPosition(base.x, base.y);
   shadow.fillStyle(0x77402f, 0.08);
@@ -48,6 +48,7 @@ export function createSpray(
   let elapsed = 0;
   let nextSpray = 0;
   let nextHit = 0;
+  let hitDuringHold = false;
 
   function emit() {
     spraySound.play();
@@ -78,6 +79,7 @@ export function createSpray(
     if (held || !pointer.leftButtonDown()) return;
     scene.tweens.killTweensOf(bottle);
     held = pointer;
+    hitDuringHold = false;
     offset.set(bottle.x - pointer.worldX, bottle.y - pointer.worldY);
     bottle.setDepth(3);
     shadow.setVisible(false);
@@ -133,8 +135,10 @@ export function createSpray(
         const x = burst.x - drop.range * t;
         const y = burst.y + drop.spread * t + FALL * t * t;
         if (elapsed >= nextHit && hitsCat(x, y)) {
+          // После кулдауна следующая порция воды может задержаться на один интервал.
+          onHit(!!held && hitDuringHold && elapsed <= nextHit + INTERVAL_MS);
+          hitDuringHold = !!held;
           nextHit = elapsed + COOLDOWN_MS;
-          onHit();
         }
         const r = drop.radius;
         mist.fillStyle(0x68c4ef, 0.68 * alpha).fillCircle(x, y, r);
