@@ -107,6 +107,7 @@ export function createLoop(
   }
   const cleanup = stopOnBlur(scene, stop);
   return {
+    stop,
     update(target: number, delta: number) {
       if (!clip || (target === 0 && goal === 0 && level === 0)) return;
       if (!ready(scene, clip)) {

@@ -101,6 +101,7 @@ export function bindPetGestures(
   scene.game.events.on(Phaser.Core.Events.BLUR, cancelPress);
   scene.game.events.on(Phaser.Core.Events.HIDDEN, cancelPress);
   return {
+    cancelPress,
     get petting() {
       return (
         press !== undefined && press.inside && press.distance >= PET_DISTANCE

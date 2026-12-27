@@ -170,4 +170,5 @@ export function createSpray(
     shadow.destroy();
     mist.destroy();
   });
+  return { release };
 }

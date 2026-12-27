@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { createToyShadow } from "./shadow";
 import { createLoop } from "../../audio/effects";
 
 const BALL_RADIUS = 35;
@@ -22,18 +23,13 @@ type BallEvents = {
 export function createBall(
   scene: Phaser.Scene,
   startX: number,
-  floorY: number,
   bounds: Phaser.Geom.Rectangle,
   events: BallEvents,
 ) {
-  const shadow = scene.add.graphics().setPosition(startX, floorY);
-  shadow.fillStyle(0x693e40, 0.03);
-  for (let layer = 0; layer < 8; layer++) {
-    shadow.fillEllipse(0, 0, 78 - layer * 6, 17 - layer);
-  }
+  const shadow = createToyShadow(scene, startX, bounds.bottom, 78, 17);
 
   // Обрезка центрирована на оси вращения исходного мяча.
-  const ball = scene.add.image(shadow.x, floorY - BALL_RADIUS, "ball");
+  const ball = scene.add.image(shadow.x, bounds.bottom - BALL_RADIUS, "ball");
   ball
     .setOrigin(0.5)
     .setScale(BALL_RADIUS / BALL_TEXTURE_RADIUS)
@@ -82,12 +78,14 @@ export function createBall(
   };
 
   ball.on("dragstart", (pointer: Phaser.Input.Pointer) => {
+    if (dragging) return;
     dragging = pointer;
     events.onGrab(ball);
     speed = 0;
     lastMove = performance.now();
   });
-  ball.on("drag", (_pointer: Phaser.Input.Pointer, x: number) => {
+  ball.on("drag", (pointer: Phaser.Input.Pointer, x: number) => {
+    if (pointer !== dragging) return;
     const now = performance.now();
     const seconds = Math.max(now - lastMove, 8) / 1000;
     speed = Phaser.Math.Clamp((x - ball.x) / seconds, -MAX_SPEED, MAX_SPEED);
@@ -102,11 +100,21 @@ export function createBall(
   });
 
   function cancelDrag() {
-    if (!dragging) return;
-    scene.input.setDragState(dragging, 0);
-    if (ball.input) ball.input.dragState = 0;
-    dragging = undefined;
+    if (dragging) stop();
+  }
+
+  function stop() {
+    if (dragging) {
+      scene.input.setDragState(dragging, 0);
+      // Убираем мяч из списка перетаскивания до отпускания старого указателя.
+      ball.disableInteractive().setInteractive();
+      dragging = undefined;
+    }
     speed = 0;
+    lastMove = 0;
+    travelled = 0;
+    audibleSpeed = 0;
+    rolling.stop();
     events.onStop(ball);
   }
 
@@ -121,9 +129,10 @@ export function createBall(
     if (speed === 0) events.onStop(ball);
   };
   function update(_time: number, delta: number) {
+    if (!ball.active) return;
     // Возврат в сузившуюся область не считается движением игрушки.
     ball.x = shadow.x = clampX(ball.x);
-    shadow.y = Math.min(floorY, bounds.bottom);
+    shadow.y = bounds.bottom;
     ball.y = shadow.y - BALL_RADIUS;
     roll(delta);
     // Скорость ввода может сохраняться при удержании. Звучит только пройденный путь.
@@ -144,9 +153,15 @@ export function createBall(
     scene.game.events.off(Phaser.Core.Events.BLUR, cancelDrag);
     scene.game.events.off(Phaser.Core.Events.HIDDEN, cancelDrag);
     scene.events.off(Phaser.Scenes.Events.UPDATE, update);
+    if (dragging) scene.input.setDragState(dragging, 0);
     rolling.destroy();
     events.onStop(ball);
     shadow.destroy();
   });
-  return ball;
+  return {
+    view: ball,
+    shadow,
+    cancelInteraction: cancelDrag,
+    stop,
+  };
 }

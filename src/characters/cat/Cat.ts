@@ -172,6 +172,7 @@ export function createCat(
       else if (sound) sounds.meow(sound);
     },
     react: startJump,
+    cancelPress: gestures.cancelPress,
     get petting() {
       return !anger.sulking && gestures.petting;
     },

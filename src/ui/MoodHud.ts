@@ -76,6 +76,9 @@ export function createMoodHud(
   if (target === MAX_MOOD) pulse();
 
   return {
+    setVisible(visible: boolean) {
+      hud.setVisible(visible);
+    },
     place(centerX: number, safeTop: number) {
       hud.setPosition(centerX, safeTop + TOP_MARGIN + RADIUS);
     },
