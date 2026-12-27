@@ -30,7 +30,7 @@ const DOT_STEP = 22;
 const EFFECT_VOLUME = 0.25;
 
 export function preloadToyBox(scene: Phaser.Scene) {
-  for (const key of ["chest-open", "chest-close", "toy-out", "toy-in"])
+  for (const key of ["chest-toggle", "toy-out", "toy-in"])
     scene.load.audio(key, `assets/audio/items/toy-box/${key}.mp3`);
   for (const key of [CLOSED, OPEN])
     scene.load.image(key, `assets/items/toy-box/${key}.webp`);
@@ -55,8 +55,7 @@ export function createToyBox(
   onToggle: (open: boolean) => void,
 ) {
   let active: { id: ToyId; object: Toy } | undefined;
-  const openSound = createOneShot(scene, ["chest-open"], EFFECT_VOLUME);
-  const closeSound = createOneShot(scene, ["chest-close"], EFFECT_VOLUME);
+  const toggleSound = createOneShot(scene, ["chest-toggle"], EFFECT_VOLUME);
   const outSound = createOneShot(scene, ["toy-out"], EFFECT_VOLUME);
   const inSound = createOneShot(scene, ["toy-in"], EFFECT_VOLUME);
   const shadow = scene.add.ellipse(
@@ -175,7 +174,7 @@ export function createToyBox(
     overlay.fillAlpha = 0.16 * reveal.value;
   }
   function lid(open: boolean) {
-    (open ? openSound : closeSound).play();
+    toggleSound.play();
     scene.tweens.killTweensOf(chest);
     chest
       .setTexture(open ? OPEN : CLOSED)
@@ -351,8 +350,7 @@ export function createToyBox(
   scene.game.events.on(Phaser.Core.Events.BLUR, reset);
   scene.game.events.on(Phaser.Core.Events.HIDDEN, reset);
   overlay.once("destroy", () => {
-    openSound.destroy();
-    closeSound.destroy();
+    toggleSound.destroy();
     outSound.destroy();
     inSound.destroy();
     scene.input.off("pointerupoutside", cancel);
