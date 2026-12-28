@@ -1,3 +1,4 @@
+import { bindCatalogRow, placeCatalogPart } from "./CatalogRow";
 import { createCarParts } from "../items/toys/Car";
 import Phaser from "phaser";
 import { createOneShot } from "../audio/effects";
@@ -25,7 +26,7 @@ const PANEL_HEIGHT = 336;
 const VIEW_LEFT = 57;
 const VIEW_RIGHT = VIEW_LEFT + VIEW_WIDTH;
 const ROW_Y = 200;
-const TAP_SLOP = 10;
+
 const DOT_STEP = 22;
 const EFFECT_VOLUME = 0.25;
 
@@ -125,10 +126,8 @@ export function createToyBox(
     .setScale(0.24)
     .setDepth(5)
     .setVisible(false);
-  let offset = 0;
 
-  function scroll(value: number) {
-    offset = value;
+  function scroll(offset: number) {
     const page = layout.page(offset);
     dots.forEach((dot, i) =>
       dot.setTexture(i === page ? "page-dot-active" : "page-dot"),
@@ -136,26 +135,11 @@ export function createToyBox(
     tiles.forEach(({ parts }, i) => {
       const center = VIEW_LEFT + layout.margin + (i + 0.5) * TILE_STEP - offset;
       for (const { part, dx } of parts) {
-        part.x = center + dx;
-        // Обрезаем каждый слой в координатах его текстуры, включая ключ мышки.
-        const left = part.x - part.displayOriginX * part.scaleX;
-        const start = Math.max(0, (VIEW_LEFT - left) / part.scaleX);
-        const end = Math.min(part.width, (VIEW_RIGHT - left) / part.scaleX);
-        part.setVisible(end > start);
-        if (end > start) part.setCrop(start, 0, end - start, part.height);
+        placeCatalogPart(part, center + dx, VIEW_LEFT);
       }
     });
   }
 
-  let press:
-    | {
-        pointer: Phaser.Input.Pointer;
-        x: number;
-        y: number;
-        start: number;
-        swiped: boolean;
-      }
-    | undefined;
   const chestScale = CHEST_WIDTH / 512;
   let catalogReady = false;
   let panelScale = 1;
@@ -198,7 +182,7 @@ export function createToyBox(
     panel.setVisible(true);
     for (const { id, tile } of tiles)
       tile.setTexture(active?.id === id ? "tile-selected" : "tile-normal");
-    scroll(offset);
+    row.refresh();
     drawPanel();
     scene.tweens.add({
       targets: reveal,
@@ -256,7 +240,7 @@ export function createToyBox(
 
   function choose(id?: ToyId) {
     catalogReady = false;
-    press = undefined;
+    row.reset();
     const change = active?.id !== id;
     if (change && active) {
       active.object.view.setActive(false);
@@ -293,76 +277,43 @@ export function createToyBox(
       },
     });
   }
-  function local(pointer: Phaser.Input.Pointer) {
-    return {
-      x: (pointer.worldX - panel.x) / panel.scaleX,
-      y: (pointer.worldY - panel.y) / panel.scaleY,
-    };
-  }
-  function inRow(x: number, y: number) {
-    return (
-      x >= VIEW_LEFT && x < VIEW_RIGHT && Math.abs(y - ROW_Y) <= TILE_STEP / 2
-    );
-  }
-  overlay.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
-    if (!catalogReady || press || !pointer.leftButtonDown()) return;
-    press = { pointer, ...local(pointer), start: offset, swiped: false };
-  });
-  function move(pointer: Phaser.Input.Pointer) {
-    if (press?.pointer !== pointer) return;
-    const { x, y } = local(pointer);
-    if (Math.hypot(x - press.x, y - press.y) > TAP_SLOP) press.swiped = true;
-    if (press.swiped && inRow(press.x, press.y)) {
-      const next = layout.clamp(press.start + press.x - x);
-      if (next !== offset) scroll(next);
-    }
-  }
-  overlay.on("pointermove", move);
-  overlay.on("pointerup", (pointer: Phaser.Input.Pointer) => {
-    if (press?.pointer !== pointer) return;
-    move(pointer);
-    const { x, y, swiped } = press;
-    press = undefined;
-    if (swiped || pointer.wasCanceled) return;
-    if (
-      Math.hypot(x - close.x, y - close.y) <= close.displayWidth / 2 ||
-      !scene.textures.getPixelAlpha(
-        x / background.scaleX,
-        y / background.scaleY,
-        "panel",
+  const row = bindCatalogRow(
+    scene,
+    overlay,
+    panel,
+    VIEW_LEFT,
+    ROW_Y,
+    layout,
+    () => catalogReady,
+    scroll,
+    (x, y, index) => {
+      if (
+        Math.hypot(x - close.x, y - close.y) <= close.displayWidth / 2 ||
+        !scene.textures.getPixelAlpha(
+          x / background.scaleX,
+          y / background.scaleY,
+          "panel",
+        )
       )
-    )
-      choose(active?.id);
-    else if (
-      Math.max(Math.abs(x - putAway.x), Math.abs(y - putAway.y)) <=
-      putAway.displayWidth / 2
-    )
-      choose();
-    else if (inRow(x, y)) {
-      const index = layout.indexAt(x - VIEW_LEFT, offset);
-      if (index !== undefined) choose(TOYS[index]);
-    }
-  });
-  function cancel(pointer?: Phaser.Input.Pointer) {
-    if (!pointer || pointer === press?.pointer) press = undefined;
-  }
-  const reset = () => cancel();
-  scene.input.on("pointerupoutside", cancel);
-  scene.game.events.on(Phaser.Core.Events.BLUR, reset);
-  scene.game.events.on(Phaser.Core.Events.HIDDEN, reset);
+        choose(active?.id);
+      else if (
+        Math.max(Math.abs(x - putAway.x), Math.abs(y - putAway.y)) <=
+        putAway.displayWidth / 2
+      )
+        choose();
+      else if (index !== undefined) choose(TOYS[index]);
+    },
+  );
   overlay.once("destroy", () => {
     openSound.destroy();
     closeSound.destroy();
     outSound.destroy();
     inSound.destroy();
-    scene.input.off("pointerupoutside", cancel);
-    scene.game.events.off(Phaser.Core.Events.BLUR, reset);
-    scene.game.events.off(Phaser.Core.Events.HIDDEN, reset);
   });
 
   return {
     place(safe: Phaser.Geom.Rectangle) {
-      reset();
+      row.reset();
       const camera = scene.cameras.main;
       overlay
         .setPosition(

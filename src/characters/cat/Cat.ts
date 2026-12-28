@@ -3,14 +3,15 @@ import faceLayout from "../../../face-layout.json";
 import { createPetEffects } from "../shared/PetEffects";
 import { bindPetGestures } from "../shared/PetGestures";
 import type { GazeTarget, PetActivity, PetState } from "../shared/PetState";
-import { CatAnger } from "./CatAnger";
+import type { CatAnger } from "./CatAnger";
 import { createCatExpression } from "./CatExpression";
 import { createCatEyes } from "./CatEyes";
 import { createCatSounds } from "./CatSounds";
 import { createCatTail } from "./CatTail";
 
-const GRUMBLE_COOLDOWN_MS = 2000;
 const CAT_HEIGHT = 360;
+const MOUTH = faceLayout.assets["cat-mouth-open"];
+const FEED_RADIUS = 160;
 const JUMP_HEIGHT = 52;
 const JUMP_HALF_MS = 290;
 
@@ -19,6 +20,7 @@ export function createCat(
   x: number,
   y: number,
   pet: Pick<PetState, "emotion">,
+  anger: CatAnger,
   onTap: () => void,
 ) {
   const shadow = scene.add.graphics().setPosition(x, y - 8);
@@ -57,8 +59,6 @@ export function createCat(
 
   // Поглаживание имеет приоритет, но уже начатый прыжок завершается сам.
   let jump: Phaser.Tweens.Tween | undefined;
-  const anger = new CatAnger();
-  let grumbleCooldown = 0;
   let wasPetting = false;
   const sounds = createCatSounds(scene);
   const gestures = bindPetGestures(scene, parts, () => {
@@ -76,9 +76,7 @@ export function createCat(
   const effects = createPetEffects(scene, x, y - CAT_HEIGHT);
 
   function grumble() {
-    if (grumbleCooldown > 0) return;
-    sounds.meow("sulking");
-    grumbleCooldown = GRUMBLE_COOLDOWN_MS;
+    if (anger.tryGrumble()) sounds.meow("sulking");
   }
 
   function startJump() {
@@ -103,7 +101,6 @@ export function createCat(
   // Сначала учитываем прошедшее время, затем попадания и реакции игрушек в UPDATE.
   function updateAnger(time: number, delta: number) {
     gestures.update(time);
-    grumbleCooldown = Math.max(0, grumbleCooldown - delta);
     anger.update(delta, gestures.petting);
     if (anger.sulking && gestures.petting && !wasPetting) grumble();
     wasPetting = gestures.petting;
@@ -142,6 +139,7 @@ export function createCat(
     scene.events.off(Phaser.Scenes.Events.PRE_UPDATE, updateAnger);
     scene.events.off(Phaser.Scenes.Events.POST_UPDATE, updatePose);
     scene.tweens.killTweensOf(cat);
+    anger.endSeries();
     gestures.destroy();
     eyes.destroy();
     effects.destroy();
@@ -149,6 +147,15 @@ export function createCat(
     shadow.destroy();
   });
   return {
+    nearMouth(worldX: number, worldY: number) {
+      cat.getWorldTransformMatrix().applyInverse(worldX, worldY, local);
+      return (
+        Math.hypot(
+          local.x + MOUTH.displayOriginX - MOUTH.width / 2,
+          local.y + MOUTH.displayOriginY - MOUTH.height / 2,
+        ) <= FEED_RADIUS
+      );
+    },
     containsPoint(worldX: number, worldY: number) {
       for (const part of parts) {
         const input = part.input;
