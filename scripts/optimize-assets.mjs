@@ -5,6 +5,23 @@ import faceLayout from "../face-layout.json" with { type: "json" };
 
 // Ключ задаёт путь WebP, input — путь оригинала, если имена различаются.
 const assets = {
+  "ui/fridge/page-dot-active": {},
+  "ui/fridge/page-dot": {},
+  "ui/fridge/panel": {},
+  "ui/fridge/tile-normal": {},
+  "rooms/kitchen/background": { quality: 94 },
+  "items/kitchen/fridge-closed": {},
+  "items/kitchen/fridge-open": {},
+  "items/kitchen/stove": {},
+  "items/kitchen/table": {},
+  "items/food/apple": {},
+  "items/food/banana": {},
+  "items/food/carrot": {},
+  "items/food/cheese": {},
+  "items/food/chicken": {},
+  "items/food/cupcake": {},
+  "items/food/fish": {},
+  "items/food/strawberry": {},
   "rooms/living-room/background": {
     input: "rooms/living-room/background-wide",
     quality: 94,

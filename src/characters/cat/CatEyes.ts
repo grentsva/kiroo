@@ -159,10 +159,11 @@ export function createCatEyes(
     time: number,
     delta: number,
     expression: PetEyeState | AngerStage,
+    followingFood: boolean,
   ) {
     const shape = openTimer ? "closed" : expression;
     // Позиция лап в покое не зависит от дыхания и прыжка.
-    const sulking = expression === "sulking";
+    const sulking = expression === "sulking" && !followingFood;
     const distance =
       target && !sulking ? Math.hypot(target.x - x, target.y - y) : PUPIL_FAR;
     const proximity =

@@ -2,6 +2,46 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { PetState } from "../src/characters/shared/PetState.ts";
 
+test("Сытость начинается с 60 и снижается за полные минуты активной игры", () => {
+  const pet = new PetState();
+  assert.equal(pet.satiety, 60);
+  pet.update(59_999, false);
+  assert.equal(pet.satiety, 60);
+  pet.update(1, false);
+  assert.equal(pet.satiety, 59);
+  pet.update(7 * 60_000 + 42_000, false);
+  assert.equal(pet.satiety, 52);
+  pet.update(18_000, false);
+  assert.equal(pet.satiety, 51);
+});
+
+test("Длинный кадр не снижает сытость ниже 30 и не создаёт долг после пополнения", () => {
+  const pet = new PetState();
+  pet.update(1000 * 60_000 + 500, false);
+  assert.equal(pet.satiety, 30);
+  pet.addSatiety(10);
+  pet.update(59_499, false);
+  assert.equal(pet.satiety, 40);
+  pet.update(1, false);
+  assert.equal(pet.satiety, 39);
+});
+
+test("Пополнение ограничено сотней и не меняет настроение или выражение", () => {
+  const pet = new PetState();
+  pet.addSatiety(15);
+  assert.equal(pet.satiety, 75);
+  for (const amount of [-1, NaN, Infinity]) pet.addSatiety(amount);
+  assert.equal(pet.satiety, 75);
+  pet.addSatiety(50);
+  assert.equal(pet.satiety, 100);
+  assert.equal(pet.mood, 33);
+  assert.equal(pet.emotion, "bored");
+  pet.onMouseFinish();
+  pet.update(1000, true);
+  assert.equal(pet.mood, 41);
+  assert.equal(pet.satiety, 100);
+});
+
 test("Пороги эмоций и границы настроения", () => {
   const pet = new PetState();
 

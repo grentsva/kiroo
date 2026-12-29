@@ -2,6 +2,37 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { CatAnger } from "../src/characters/cat/CatAnger.ts";
 
+test("Завершение серии при смене комнаты сохраняет стадию и остаток времени", () => {
+  const anger = sulkingCat();
+  for (const [stage, duration] of [
+    ["sulking", 6000],
+    ["furious", 3000],
+    ["angry", 2000],
+  ]) {
+    anger.update(700, false);
+    anger.endSeries();
+    assert.equal(anger.stage, stage);
+    anger.update(duration - 701, false);
+    assert.equal(anger.stage, stage);
+    anger.update(1, false);
+    assert.notEqual(anger.stage, stage);
+  }
+});
+
+test("Кулдаун ворчания продолжается после выхода из комнаты", () => {
+  const anger = sulkingCat();
+  assert.equal(anger.tryGrumble(), true);
+  anger.update(750, false);
+  anger.endSeries();
+  assert.equal(anger.tryGrumble(), false);
+  anger.update(1249, false);
+  assert.equal(anger.tryGrumble(), false);
+  anger.update(1, false);
+  assert.equal(anger.tryGrumble(), true);
+  anger.update(4000, false);
+  assert.equal(anger.tryGrumble(), false);
+});
+
 function sulkingCat(interval = 3000) {
   const anger = new CatAnger();
   assert.equal(anger.hit(false), "angry");

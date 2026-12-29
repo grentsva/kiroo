@@ -2,6 +2,7 @@ import timing from "../../items/spray/timing.json" with { type: "json" };
 
 export type AngerStage = "angry" | "furious" | "sulking";
 
+const GRUMBLE_COOLDOWN_MS = 2000;
 const ANGRY_MS = 2000;
 const FURIOUS_MS = 3000;
 const SULKING_MS = 6000;
@@ -12,6 +13,7 @@ const furiousStart = ANGRY_MS + FURIOUS_MS;
 const sulkingStart = furiousStart + SULKING_MS;
 
 export class CatAnger {
+  private grumbleCooldown = 0;
   private remaining = 0;
   private series?: { stage: AngerStage; remaining: number };
 
@@ -26,6 +28,14 @@ export class CatAnger {
     return undefined;
   }
 
+  tryGrumble() {
+    if (!this.sulking || this.grumbleCooldown > 0) return false;
+    this.grumbleCooldown = GRUMBLE_COOLDOWN_MS;
+    return true;
+  }
+  endSeries() {
+    this.series = undefined;
+  }
   hit(continuous: boolean, canEscalate = true): AngerStage | undefined {
     const current = this.stage;
     if (!canEscalate) {
@@ -50,6 +60,8 @@ export class CatAnger {
   }
 
   update(delta: number, petting: boolean) {
+    if (!Number.isFinite(delta) || delta <= 0) return;
+    this.grumbleCooldown = Math.max(0, this.grumbleCooldown - delta);
     // До конца обиды время идёт с обычной скоростью, даже в длинном кадре.
     const sulkingTime = Math.min(
       delta,
@@ -62,7 +74,7 @@ export class CatAnger {
     );
 
     if (!this.series) return;
-    if (petting || delta > this.series.remaining) this.series = undefined;
+    if (petting || delta > this.series.remaining) this.endSeries();
     else this.series.remaining -= delta;
   }
 }
