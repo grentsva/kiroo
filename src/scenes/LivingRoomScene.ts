@@ -121,6 +121,10 @@ export class LivingRoomScene extends Phaser.Scene {
         spray.release();
       }
     });
+    this.cameras.main.once(
+      Phaser.Cameras.Scene2D.Events.FADE_OUT_START,
+      spray.release,
+    );
     layout(() => {
       toyBounds.setTo(
         safeBounds.left,

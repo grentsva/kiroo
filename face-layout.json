@@ -74,7 +74,7 @@
       "x": 611,
       "y": 529,
       "width": 148,
-      "height": 46,
+      "height": 48,
       "displayOriginX": 72,
       "displayOriginY": 615
     },
@@ -221,6 +221,33 @@
       "height": 1202,
       "displayOriginX": 683,
       "displayOriginY": 1144
+    },
+    "cat-mouth-eating": {
+      "path": "characters/cat/face/cat-mouth-eating.png",
+      "x": 602,
+      "y": 530,
+      "width": 166,
+      "height": 115,
+      "displayOriginX": 80,
+      "displayOriginY": 614
+    },
+    "cat-mouth-chewing": {
+      "path": "characters/cat/face/cat-mouth-chewing.png",
+      "x": 560,
+      "y": 520,
+      "width": 250,
+      "height": 58,
+      "displayOriginX": 123,
+      "displayOriginY": 624
+    },
+    "cat-mouth-licking": {
+      "path": "characters/cat/face/cat-mouth-licking.png",
+      "x": 611,
+      "y": 513,
+      "width": 148,
+      "height": 48,
+      "displayOriginX": 68,
+      "displayOriginY": 631
     }
   }
 }

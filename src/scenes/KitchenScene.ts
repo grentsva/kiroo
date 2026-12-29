@@ -23,11 +23,12 @@ export class KitchenScene extends Phaser.Scene {
     const center = GAME_WIDTH / 2;
     const background = this.add.image(center, GAME_HEIGHT / 2, "kitchen");
     background.setScale(GAME_HEIGHT / background.height);
-    const floorY = 590;
-    const stove = this.add
-      .image(GAME_WIDTH - 24, floorY, "stove")
-      .setOrigin(1, 1);
-    stove.setScale(244 / stove.width);
+    const floorY = 608;
+    // Пока что закомментировал пока не реализовано
+    // const stove = this.add
+    //   .image(GAME_WIDTH + 1, floorY, "stove")
+    //   .setOrigin(1, 1);
+    // stove.setScale(244 / stove.width);
     const pawsY = 608;
     const { cat, hud, layout } = createRoom(
       this,
@@ -36,17 +37,10 @@ export class KitchenScene extends Phaser.Scene {
       center,
       pawsY,
     );
-    const table = createFeedingTable(
-      this,
-      center,
-      pawsY - 32,
-      this.pet,
-      cat.nearMouth,
-      cat.cancelPress,
-    );
+    const table = createFeedingTable(this, center, pawsY - 32, this.pet, cat);
     const fridge = createFridge(
       this,
-      -50,
+      -120,
       floorY,
       (open) => {
         hud.setVisible(!open);

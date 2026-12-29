@@ -33,9 +33,9 @@ export function createFridge(
       alphaTolerance: 32,
       useHandCursor: true,
     });
-  closed.setScale(480 / closed.height);
+  closed.setScale(440 / closed.height);
   const opened = scene.add
-    .image(x, y, "fridge-open")
+    .image(x + 4, y, "fridge-open")
     .setOrigin(0, 1)
     .setScale(closed.scaleX)
     .setAlpha(0);

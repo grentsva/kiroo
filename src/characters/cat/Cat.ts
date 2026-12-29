@@ -8,9 +8,13 @@ import { createCatExpression } from "./CatExpression";
 import { createCatEyes } from "./CatEyes";
 import { createCatSounds } from "./CatSounds";
 import { createCatTail } from "./CatTail";
+import { feedingPose } from "./feeding";
+import { MAX_SATIETY } from "../shared/PetState";
 
 const CAT_HEIGHT = 360;
-const MOUTH = faceLayout.assets["cat-mouth-open"];
+const MOUTH = faceLayout.assets["cat-mouth-eating"];
+const MOUTH_X = MOUTH.width / 2 - MOUTH.displayOriginX;
+const MOUTH_Y = MOUTH.height / 2 - MOUTH.displayOriginY;
 const FEED_RADIUS = 160;
 const JUMP_HEIGHT = 52;
 const JUMP_HALF_MS = 290;
@@ -19,7 +23,7 @@ export function createCat(
   scene: Phaser.Scene,
   x: number,
   y: number,
-  pet: Pick<PetState, "emotion">,
+  pet: Pick<PetState, "emotion" | "satiety">,
   anger: CatAnger,
   onTap: () => void,
 ) {
@@ -59,6 +63,8 @@ export function createCat(
 
   // Поглаживание имеет приоритет, но уже начатый прыжок завершается сам.
   let jump: Phaser.Tweens.Tween | undefined;
+  let food: GazeTarget | undefined;
+  let feeding: { accepted: boolean; elapsed: number } | undefined;
   let wasPetting = false;
   const sounds = createCatSounds(scene);
   const gestures = bindPetGestures(scene, parts, () => {
@@ -80,6 +86,7 @@ export function createCat(
   }
 
   function startJump() {
+    if (feeding || food) return false;
     if (anger.sulking) {
       grumble();
       return false;
@@ -106,7 +113,24 @@ export function createCat(
     wasPetting = gestures.petting;
   }
 
+  function nearMouth(worldX: number, worldY: number) {
+    cat.getWorldTransformMatrix().applyInverse(worldX, worldY, local);
+    return Math.hypot(local.x - MOUTH_X, local.y - MOUTH_Y) <= FEED_RADIUS;
+  }
+  function watchFood(target?: GazeTarget) {
+    if (food) eyes.clearLookTarget(food);
+    food = target;
+    if (food) eyes.lookAt(food);
+  }
   function updatePose(time: number, delta: number) {
+    const pose = feeding && feedingPose(feeding.accepted, feeding.elapsed);
+    if (feeding) {
+      if (pose) feeding.elapsed += delta;
+      else feeding = undefined;
+    }
+    cat.x = x + (pose?.sway ?? 0);
+    const expecting =
+      !!food && pet.satiety < MAX_SATIETY && nearMouth(food.x, food.y);
     const current = activity();
     const angry = current === "petting" ? undefined : anger.stage;
     const base =
@@ -124,10 +148,12 @@ export function createCat(
     const eyeShape = updateExpression(
       pet.emotion,
       current,
-      eyes.watching,
+      eyes.watching && !food,
       angry,
+      pose,
+      expecting,
     );
-    eyes.update(time, delta, eyeShape);
+    eyes.update(time, delta, eyeShape, !!food);
     updateTail(delta, current, eyes.watching, angry);
     effects.update(time, current === "petting");
     sounds.update(current === "petting", delta);
@@ -147,14 +173,21 @@ export function createCat(
     shadow.destroy();
   });
   return {
-    nearMouth(worldX: number, worldY: number) {
-      cat.getWorldTransformMatrix().applyInverse(worldX, worldY, local);
-      return (
-        Math.hypot(
-          local.x + MOUTH.displayOriginX - MOUTH.width / 2,
-          local.y + MOUTH.displayOriginY - MOUTH.height / 2,
-        ) <= FEED_RADIUS
-      );
+    nearMouth,
+    watchFood,
+    get feeding() {
+      return !!feeding;
+    },
+    feed(accepted: boolean) {
+      gestures.cancelPress();
+      watchFood();
+      feeding = { accepted, elapsed: 0 };
+      return cat.getWorldTransformMatrix().transformPoint(MOUTH_X, MOUTH_Y);
+    },
+    cancelFeeding() {
+      watchFood();
+      feeding = undefined;
+      cat.x = x;
     },
     containsPoint(worldX: number, worldY: number) {
       for (const part of parts) {

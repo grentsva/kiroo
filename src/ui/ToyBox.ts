@@ -173,9 +173,16 @@ export function createToyBox(
       ease: open ? "Back.Out" : "Sine.Out",
     });
   }
+  function cancelInteraction() {
+    active?.object.cancelInteraction?.();
+  }
+  scene.cameras.main.once(
+    Phaser.Cameras.Scene2D.Events.FADE_OUT_START,
+    cancelInteraction,
+  );
   chest.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
     if (!pointer.leftButtonDown() || overlay.visible) return;
-    active?.object.cancelInteraction?.();
+    cancelInteraction();
     onToggle(true);
     lid(true);
     overlay.setVisible(true);

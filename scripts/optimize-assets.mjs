@@ -5,7 +5,6 @@ import faceLayout from "../face-layout.json" with { type: "json" };
 
 // Ключ задаёт путь WebP, input — путь оригинала, если имена различаются.
 const assets = {
-  "ui/needs/satiety-apple": {},
   "ui/fridge/page-dot-active": {},
   "ui/fridge/page-dot": {},
   "ui/fridge/panel": {},

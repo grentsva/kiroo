@@ -35,8 +35,6 @@ export function preloadRoom(scene: Phaser.Scene) {
     scene.load.image(key, `assets/${path.replace(/\.png$/, ".webp")}`);
   }
   scene.load.audio("mood-max", "assets/audio/ui/mood-max.mp3");
-
-  scene.load.image("satiety-apple", "assets/ui/needs/satiety-apple.webp");
 }
 export function createRoom(
   scene: Phaser.Scene,
@@ -57,6 +55,7 @@ export function createRoom(
   const camera = scene.cameras.main.setZoom(RENDER_SCALE);
   const hud = createNeedsHud(scene, pet);
   const cat = createCat(scene, x, y, pet, anger, () => pet.onTap());
+  camera.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_START, cat.cancelPress);
   const updateMood = (_time: number, delta: number) => {
     if (!document.hidden && document.hasFocus()) {
       pet.update(delta, cat.petting);

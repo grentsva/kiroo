@@ -1,3 +1,4 @@
+import { createApple } from "./graphics/Apple";
 import Phaser from "phaser";
 import { createOneShot } from "../audio/effects";
 import {
@@ -92,8 +93,7 @@ export function createNeedsHud(
   );
   const heart = createHeart(scene, 0xf47f98);
 
-  const apple = scene.add.image(BUTTON_SPACING, 0, "satiety-apple");
-  apple.setScale(42 / apple.height);
+  const apple = createApple(scene).setX(BUTTON_SPACING);
   const hud = scene.add
     .container(0, 0, [base, mood.fill, satiety.fill, heart, apple])
     .setDepth(1);
@@ -134,15 +134,24 @@ export function createNeedsHud(
 
   const maxSound = createOneShot(scene, ["mood-max"], MOOD_MAX_VOLUME);
   hud.once("destroy", () => {
-    scene.tweens.killTweensOf(heart);
+    scene.tweens.killTweensOf([heart, apple]);
     maxSound.destroy();
   });
 
-  function pulse() {
-    scene.tweens.killTweensOf(heart);
+  function pulse(icon: Phaser.GameObjects.Graphics, active: boolean) {
+    scene.tweens.killTweensOf(icon);
+    if (!active) {
+      scene.tweens.add({
+        targets: icon,
+        scale: 1,
+        duration: HALF_BEAT_MS,
+        ease: "Sine.Out",
+      });
+      return;
+    }
     const scales = [1.17, 1, 1.1, 1];
     scene.tweens.chain({
-      targets: heart,
+      targets: icon,
       loop: -1,
       loopDelay: PULSE_CYCLE_MS - scales.length * HALF_BEAT_MS,
       tweens: scales.map((scale) => ({
@@ -153,8 +162,10 @@ export function createNeedsHud(
     });
   }
 
-  let full = pet.mood === MAX_MOOD;
-  if (full) pulse();
+  let happy = pet.mood === MAX_MOOD;
+  let full = pet.satiety === MAX_SATIETY;
+  if (happy) pulse(heart, true);
+  if (full) pulse(apple, true);
   return {
     setVisible(visible: boolean) {
       hud.setVisible(visible);
@@ -166,21 +177,14 @@ export function createNeedsHud(
       );
     },
     update(delta: number) {
-      const atMax = pet.mood === MAX_MOOD;
-      if (full !== atMax) {
-        full = atMax;
-        if (full) {
-          pulse();
-          maxSound.play();
-        } else {
-          scene.tweens.killTweensOf(heart);
-          scene.tweens.add({
-            targets: heart,
-            scale: 1,
-            duration: HALF_BEAT_MS,
-            ease: "Sine.Out",
-          });
-        }
+      if (happy !== (pet.mood === MAX_MOOD)) {
+        happy = pet.mood === MAX_MOOD;
+        pulse(heart, happy);
+        if (happy) maxSound.play();
+      }
+      if (full !== (pet.satiety === MAX_SATIETY)) {
+        full = pet.satiety === MAX_SATIETY;
+        pulse(apple, full);
       }
       mood.update(pet.mood, delta);
       satiety.update(pet.satiety, delta);

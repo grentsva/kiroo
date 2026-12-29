@@ -1,4 +1,5 @@
 import type { AngerStage } from "./CatAnger";
+import type { FeedingPose } from "./feeding";
 import type Phaser from "phaser";
 import faceLayout from "../../../face-layout.json";
 import type { PetActivity, PetEyeState, PetState } from "../shared/PetState";
@@ -14,8 +15,9 @@ export function createFacePart(
     image.setTexture(key).setDisplayOrigin(displayOriginX, displayOriginY);
   }
   show(initial);
-  return (key: keyof typeof faceLayout.assets) => {
+  return (key: keyof typeof faceLayout.assets, offsetY = 0) => {
     if (image.texture.key !== key) show(key);
+    image.y = offsetY;
   };
 }
 
@@ -28,7 +30,19 @@ export function createCatExpression(cat: Phaser.GameObjects.Container) {
     activity: PetActivity,
     watching: boolean,
     angry: AngerStage | undefined,
+    feeding: FeedingPose | undefined,
+    expecting: boolean,
   ): PetEyeState | AngerStage {
+    if (feeding) {
+      brows("cat-brows-neutral");
+      mouth(`cat-mouth-${feeding.mouth}`, feeding.mouthY);
+      return "closed";
+    }
+    if (expecting) {
+      brows("cat-brows-neutral");
+      mouth("cat-mouth-eating");
+      return "open";
+    }
     if (angry) {
       brows(`cat-brows-${angry}`);
       mouth(`cat-mouth-${angry}`);
