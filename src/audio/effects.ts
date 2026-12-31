@@ -87,6 +87,32 @@ export function createOneShot(
   };
 }
 
+export function createToggleSound(
+  scene: Phaser.Scene,
+  name: "chest" | "fridge",
+  volume: number,
+) {
+  const opening = createOneShot(scene, [`${name}-open`], volume);
+  const closing = createOneShot(scene, [`${name}-close`], volume);
+  function stop() {
+    opening.stop();
+    closing.stop();
+  }
+  const camera = scene.cameras.main;
+  camera.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_START, stop);
+  return {
+    play(open: boolean) {
+      stop();
+      (open ? opening : closing).play();
+    },
+    destroy() {
+      camera.off(Phaser.Cameras.Scene2D.Events.FADE_OUT_START, stop);
+      opening.destroy();
+      closing.destroy();
+    },
+  };
+}
+
 export function createLoop(
   scene: Phaser.Scene,
   key: string,

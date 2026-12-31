@@ -170,5 +170,10 @@ export function createSpray(
     shadow.destroy();
     mist.destroy();
   });
-  return { release };
+  return {
+    release,
+    get busy() {
+      return !!held || bursts.length > 0 || scene.tweens.isTweening(bottle);
+    },
+  };
 }

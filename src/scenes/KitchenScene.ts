@@ -7,8 +7,13 @@ import { fridgePosition, kitchenLayers } from "./kitchenLayout";
 import { createFridge, preloadFridge } from "../items/kitchen/Fridge";
 import { createFeedingTable } from "../items/kitchen/FeedingTable";
 import { createTrashBin } from "../items/kitchen/TrashBin";
+import {
+  createKitchenSounds,
+  preloadKitchenSounds,
+} from "../items/kitchen/KitchenSounds";
 
 export class KitchenScene extends Phaser.Scene {
+  canReload = () => false;
   constructor(
     private readonly pet: PetState,
     private readonly anger: CatAnger,
@@ -28,6 +33,7 @@ export class KitchenScene extends Phaser.Scene {
       this.load.image("kitchen-" + name, `assets/rooms/kitchen/${name}.webp`);
     }
     preloadFridge(this);
+    preloadKitchenSounds(this);
   }
   create() {
     const center = GAME_WIDTH / 2;
@@ -48,14 +54,15 @@ export class KitchenScene extends Phaser.Scene {
       image.setScale(width / image.width);
     }
     const pawsY = 608;
-    const { cat, hud, layout } = createRoom(
+    const { cat, hud, layout, roomIdle } = createRoom(
       this,
       this.pet,
       this.anger,
       center,
       pawsY,
     );
-    const bin = createTrashBin(this);
+    const sounds = createKitchenSounds(this);
+    const bin = createTrashBin(this, () => sounds.play("trash-lid"));
     const table = createFeedingTable(
       this,
       center,
@@ -63,6 +70,7 @@ export class KitchenScene extends Phaser.Scene {
       this.pet,
       cat,
       bin,
+      sounds,
     );
     const fridge = createFridge(
       this,
@@ -82,5 +90,6 @@ export class KitchenScene extends Phaser.Scene {
       bin.place(safe);
       fridge.place(safe);
     });
+    this.canReload = () => roomIdle() && !fridge.busy && !table.busy;
   }
 }

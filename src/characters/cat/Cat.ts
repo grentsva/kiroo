@@ -8,7 +8,7 @@ import { createCatExpression } from "./CatExpression";
 import { createCatEyes } from "./CatEyes";
 import { createCatSounds } from "./CatSounds";
 import { createCatTail } from "./CatTail";
-import { feedingPose } from "./feeding";
+import { feedingPose, type FeedingPose } from "./feeding";
 import { MAX_SATIETY } from "../shared/PetState";
 
 const CAT_HEIGHT = 360;
@@ -64,7 +64,14 @@ export function createCat(
   // Поглаживание имеет приоритет, но уже начатый прыжок завершается сам.
   let jump: Phaser.Tweens.Tween | undefined;
   let food: GazeTarget | undefined;
-  let feeding: { accepted: boolean; elapsed: number } | undefined;
+  let feeding:
+    | {
+        accepted: boolean;
+        elapsed: number;
+        stage?: FeedingPose["stage"];
+        onStage: (stage: FeedingPose["stage"]) => void;
+      }
+    | undefined;
   let wasPetting = false;
   const sounds = createCatSounds(scene);
   const gestures = bindPetGestures(scene, parts, () => {
@@ -125,8 +132,13 @@ export function createCat(
   function updatePose(time: number, delta: number) {
     const pose = feeding && feedingPose(feeding.accepted, feeding.elapsed);
     if (feeding) {
-      if (pose) feeding.elapsed += delta;
-      else feeding = undefined;
+      if (pose) {
+        if (feeding.stage !== pose.stage) {
+          feeding.stage = pose.stage;
+          feeding.onStage(pose.stage);
+        }
+        feeding.elapsed += delta;
+      } else feeding = undefined;
     }
     cat.x = x + (pose?.sway ?? 0);
     const expecting =
@@ -178,10 +190,19 @@ export function createCat(
     get feeding() {
       return !!feeding;
     },
-    feed(accepted: boolean) {
+    get busy() {
+      return (
+        gestures.pressed ||
+        !!feeding ||
+        !!food ||
+        !!anger.stage ||
+        activity() !== "idle"
+      );
+    },
+    feed(accepted: boolean, onStage: (stage: FeedingPose["stage"]) => void) {
       gestures.cancelPress();
       watchFood();
-      feeding = { accepted, elapsed: 0 };
+      feeding = { accepted, elapsed: 0, onStage };
       return cat.getWorldTransformMatrix().transformPoint(MOUTH_X, MOUTH_Y);
     },
     cancelFeeding() {

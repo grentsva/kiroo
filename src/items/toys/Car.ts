@@ -188,6 +188,10 @@ export function createCar(
   });
   return {
     view: car,
+    get busy() {
+      // Наклон затухает экспоненциально и может не достичь точного нуля.
+      return !!held || !!run || Math.abs(body.angle) > 0.1;
+    },
     shadow,
     stop() {
       stopMotion();

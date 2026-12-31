@@ -96,7 +96,7 @@ export function createNeedsHud(
   const apple = createApple(scene).setX(BUTTON_SPACING);
   const hud = scene.add
     .container(0, 0, [base, mood.fill, satiety.fill, heart, apple])
-    .setDepth(1);
+    .setDepth(6);
   const camera = scene.cameras.main;
   scene.input.enabled = false;
   camera.once(Phaser.Cameras.Scene2D.Events.FADE_IN_COMPLETE, () => {
@@ -167,8 +167,14 @@ export function createNeedsHud(
   if (happy) pulse(heart, true);
   if (full) pulse(apple, true);
   return {
+    get visible() {
+      return hud.visible;
+    },
     setVisible(visible: boolean) {
-      hud.setVisible(visible);
+      scene.tweens.killTweensOf(hud);
+      hud.setVisible(visible).setAlpha(0);
+      if (visible)
+        scene.tweens.add({ targets: hud, alpha: 1, duration: FADE_MS });
     },
     place(centerX: number, safeTop: number) {
       hud.setPosition(

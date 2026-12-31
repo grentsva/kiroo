@@ -1,13 +1,14 @@
-import { bindCatalogRow, placeCatalogPart } from "./CatalogRow";
+import { bindCatalogRow, CARRY_DEPTH, placeCatalogPart } from "./CatalogRow";
 import { createCarParts } from "../items/toys/Car";
 import Phaser from "phaser";
-import { createOneShot } from "../audio/effects";
+import { createOneShot, createToggleSound } from "../audio/effects";
 import { createMouseParts } from "../items/toys/Mouse";
 import { catalogLayout, TILE_STEP, VIEW_WIDTH } from "./toyCatalog";
 
 const TOYS = ["ball", "mouse", "car"] as const;
 type ToyId = (typeof TOYS)[number];
 type Toy = {
+  readonly busy: boolean;
   view: Phaser.GameObjects.Image | Phaser.GameObjects.Container;
   shadow: Phaser.GameObjects.Graphics;
   stop(): void;
@@ -31,7 +32,7 @@ const DOT_STEP = 22;
 const EFFECT_VOLUME = 0.25;
 
 export function preloadToyBox(scene: Phaser.Scene) {
-  for (const key of ["chest-toggle", "toy-out", "toy-in"])
+  for (const key of ["chest-open", "chest-close", "toy-out", "toy-in"])
     scene.load.audio(key, `assets/audio/items/toy-box/${key}.mp3`);
   for (const key of [CLOSED, OPEN])
     scene.load.image(key, `assets/items/toy-box/${key}.webp`);
@@ -56,7 +57,7 @@ export function createToyBox(
   onToggle: (open: boolean) => void,
 ) {
   let active: { id: ToyId; object: Toy } | undefined;
-  const toggleSound = createOneShot(scene, ["chest-toggle"], EFFECT_VOLUME);
+  const toggleSound = createToggleSound(scene, "chest", EFFECT_VOLUME);
   const outSound = createOneShot(scene, ["toy-out"], EFFECT_VOLUME);
   const inSound = createOneShot(scene, ["toy-in"], EFFECT_VOLUME);
   const shadow = scene.add.ellipse(
@@ -158,7 +159,7 @@ export function createToyBox(
     overlay.fillAlpha = 0.16 * reveal.value;
   }
   function lid(open: boolean) {
-    toggleSound.play();
+    toggleSound.play(open);
     scene.tweens.killTweensOf(chest);
     chest
       .setTexture(open ? OPEN : CLOSED)
@@ -244,27 +245,8 @@ export function createToyBox(
     });
   }
 
-  function choose(id?: ToyId) {
+  function hidePanel(done: () => void) {
     catalogReady = false;
-    row.reset();
-    const change = active?.id !== id;
-    if (change && active) {
-      active.object.view.setActive(false);
-      active.object.stop();
-    }
-    function finish() {
-      lid(false);
-      overlay.setVisible(false);
-      onToggle(false);
-    }
-    function take() {
-      if (!id) {
-        finish();
-        return;
-      }
-      active = { id, object: toys[id]() };
-      fly(active.object, true, finish);
-    }
     scene.tweens.killTweensOf(reveal);
     scene.tweens.add({
       targets: reveal,
@@ -274,14 +256,78 @@ export function createToyBox(
       onUpdate: drawPanel,
       onComplete: () => {
         panel.setVisible(false);
-        if (!change) finish();
-        else if (active) {
-          const previous = active.object;
-          active = undefined;
-          fly(previous, false, take);
-        } else take();
+        done();
       },
     });
+  }
+  function putBack(done: () => void) {
+    if (!active) return done();
+    const previous = active.object;
+    active = undefined;
+    fly(previous, false, done);
+  }
+  function finish() {
+    lid(false);
+    row.close();
+    onToggle(false);
+  }
+  function choose(id?: ToyId) {
+    const change = active?.id !== id;
+    if (change && active) {
+      active.object.view.setActive(false);
+      active.object.stop();
+    }
+    function take() {
+      if (!id) {
+        finish();
+        return;
+      }
+      active = { id, object: toys[id]() };
+      fly(active.object, true, finish);
+    }
+    hidePanel(() => {
+      if (!change) finish();
+      else putBack(take);
+    });
+  }
+  function pull(index: number, pointer: Phaser.Input.Pointer) {
+    const id = TOYS[index];
+    active?.object.stop();
+    const replacing = active && active.id !== id;
+    if (replacing) putBack(finish);
+    hidePanel(() => {
+      if (!replacing) finish();
+    });
+    if (!active) {
+      active = { id, object: toys[id]() };
+      outSound.play();
+    }
+    const { view, shadow } = active.object;
+    const bottom = shadow.y - view.y;
+    const depth = view.depth;
+    view.setActive(false).disableInteractive().setDepth(CARRY_DEPTH);
+    shadow.setVisible(false);
+    function move(owner: Phaser.Input.Pointer) {
+      view.setPosition(owner.worldX, owner.worldY);
+    }
+    move(pointer);
+    return {
+      move,
+      end() {
+        const half = Math.abs(view.displayWidth) / 2;
+        const x = Phaser.Math.Clamp(
+          view.x,
+          bounds.left + half,
+          bounds.right - half,
+        );
+        view
+          .setPosition(x, bounds.bottom - bottom)
+          .setDepth(depth)
+          .setActive(true)
+          .setInteractive();
+        shadow.setPosition(x, bounds.bottom).setVisible(true);
+      },
+    };
   }
   const row = bindCatalogRow(
     scene,
@@ -309,6 +355,7 @@ export function createToyBox(
         choose();
       else if (index !== undefined) choose(TOYS[index]);
     },
+    pull,
   );
   overlay.once("destroy", () => {
     toggleSound.destroy();
@@ -317,6 +364,13 @@ export function createToyBox(
   });
 
   return {
+    get busy() {
+      return (
+        overlay.visible ||
+        scene.tweens.isTweening(chest) ||
+        !!active?.object.busy
+      );
+    },
     place(safe: Phaser.Geom.Rectangle) {
       row.reset();
       const camera = scene.cameras.main;

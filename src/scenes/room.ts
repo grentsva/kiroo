@@ -37,7 +37,7 @@ export function preloadRoom(scene: Phaser.Scene) {
   scene.load.audio("mood-max", "assets/audio/ui/mood-max.mp3");
 }
 export function createRoom(
-  scene: Phaser.Scene,
+  scene: Phaser.Scene & { canReload: () => boolean },
   pet: PetState,
   anger: CatAnger,
   x: number,
@@ -65,6 +65,7 @@ export function createRoom(
   scene.events.on(Phaser.Scenes.Events.POST_UPDATE, updateMood);
   scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
     scene.events.off(Phaser.Scenes.Events.POST_UPDATE, updateMood);
+    scene.canReload = () => false;
   });
 
   const safeBounds = new Phaser.Geom.Rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT);
@@ -113,5 +114,12 @@ export function createRoom(
 
     resize();
   }
-  return { cat, hud, safeBounds, layout };
+  const roomIdle = () =>
+    scene.sys.isActive() &&
+    scene.load.isReady() &&
+    scene.input.enabled &&
+    !camera.fadeEffect.isRunning &&
+    hud.visible &&
+    !cat.busy;
+  return { cat, hud, safeBounds, layout, roomIdle };
 }

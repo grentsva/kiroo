@@ -168,6 +168,9 @@ export function createMouse(
   });
   return {
     view: mouse,
+    get busy() {
+      return remaining > 0 || settleRemaining > 0;
+    },
     shadow,
     stop() {
       remaining = 0;

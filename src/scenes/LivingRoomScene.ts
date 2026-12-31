@@ -17,6 +17,7 @@ const REACTION_DISTANCE = 155;
 const REACTION_COOLDOWN_MS = 1500;
 
 export class LivingRoomScene extends Phaser.Scene {
+  canReload = () => false;
   constructor(
     private readonly pet: PetState,
     private readonly anger: CatAnger,
@@ -53,7 +54,7 @@ export class LivingRoomScene extends Phaser.Scene {
     );
 
     const { x, y } = RUG_CENTER;
-    const { cat, hud, safeBounds, layout } = createRoom(
+    const { cat, hud, safeBounds, layout, roomIdle } = createRoom(
       this,
       this.pet,
       this.anger,
@@ -134,5 +135,6 @@ export class LivingRoomScene extends Phaser.Scene {
       );
       box.place(safeBounds);
     });
+    this.canReload = () => roomIdle() && !box.busy && !spray.busy;
   }
 }

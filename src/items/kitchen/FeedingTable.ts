@@ -4,9 +4,12 @@ import type { Food } from "./food";
 import type { createCat } from "../../characters/cat/Cat";
 import { BITE_MS } from "../../characters/cat/feeding";
 import type { createTrashBin } from "./TrashBin";
+import type { createKitchenSounds } from "./KitchenSounds";
+import { CARRY_DEPTH } from "../../ui/CatalogRow";
 
 const TABLE_WIDTH = 370;
 const FOOD_SIZE = 88;
+const FOOD_DEPTH = 3;
 const RETURN_MS = 220;
 const DROP_MS = 300;
 
@@ -17,6 +20,7 @@ export function createFeedingTable(
   pet: PetState,
   cat: ReturnType<typeof createCat>,
   bin: ReturnType<typeof createTrashBin>,
+  sounds: ReturnType<typeof createKitchenSounds>,
 ) {
   const table = scene.add
     .image(x, top, "table")
@@ -31,8 +35,16 @@ export function createFeedingTable(
   let drag:
     { pointer: Phaser.Input.Pointer; dx: number; dy: number } | undefined;
 
-  function select(food: Food) {
-    if (current?.food === food) return;
+  function select(food: Food, pointer?: Phaser.Input.Pointer) {
+    if (!pointer && current?.food !== food) sounds.play("food-select");
+    const view = current?.food === food ? current.view : serve(food);
+    if (pointer) {
+      view.setPosition(pointer.worldX, pointer.worldY);
+      grab(view, pointer);
+      bin.follow(view.x, view.y);
+    }
+  }
+  function serve(food: Food) {
     if (!table.visible) {
       table.setVisible(true).setAlpha(0);
       scene.tweens.add({
@@ -46,7 +58,10 @@ export function createFeedingTable(
       scene.tweens.killTweensOf(current.view);
       current.view.destroy();
     }
-    const view = scene.add.image(x, y, food.id).setDepth(3).setAlpha(0);
+    const view = scene.add
+      .image(x, y, food.id)
+      .setDepth(FOOD_DEPTH)
+      .setAlpha(0);
     view
       .setScale(FOOD_SIZE / Math.max(view.width, view.height))
       .setInteractive({ useHandCursor: true });
@@ -54,15 +69,19 @@ export function createFeedingTable(
     scene.tweens.add({ targets: view, alpha: 1, duration: 180 });
     view.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
       if (drag || departing || cat.feeding || !pointer.leftButtonDown()) return;
-      cat.watchFood(view);
-      scene.tweens.killTweensOf(view);
-      view.setAlpha(1);
-      drag = {
-        pointer,
-        dx: view.x - pointer.worldX,
-        dy: view.y - pointer.worldY,
-      };
+      grab(view, pointer);
     });
+    return view;
+  }
+  function grab(view: Phaser.GameObjects.Image, pointer: Phaser.Input.Pointer) {
+    cat.watchFood(view);
+    scene.tweens.killTweensOf(view);
+    view.setAlpha(1).setDepth(CARRY_DEPTH);
+    drag = {
+      pointer,
+      dx: view.x - pointer.worldX,
+      dy: view.y - pointer.worldY,
+    };
   }
   function move(pointer: Phaser.Input.Pointer) {
     if (drag?.pointer !== pointer) return;
@@ -99,6 +118,7 @@ export function createFeedingTable(
     if (!drag || !current) return;
     bin.close();
     cat.watchFood();
+    current.view.setDepth(FOOD_DEPTH);
     drag = undefined;
     scene.tweens.add({
       targets: current.view,
@@ -115,20 +135,23 @@ export function createFeedingTable(
     if (!current || drag?.pointer !== pointer) return;
     position(pointer);
     const { food, view } = current;
-    if (pointer.wasCanceled) {
+    if (pointer.wasCanceled || departing) {
       cancel();
       return;
     }
     const drop = bin.dropTarget(view.x, view.y);
+    view.setDepth(FOOD_DEPTH);
     let target = drop;
-    if (!target) {
+    if (target) {
+      sounds.play("trash-drop");
+    } else {
       bin.close();
-      if (!cat.nearMouth(view.x, view.y)) {
+      if (cat.feeding || !cat.nearMouth(view.x, view.y)) {
         cancel();
         return;
       }
       const accepted = pet.addSatiety(food.satiety);
-      target = cat.feed(accepted);
+      target = cat.feed(accepted, sounds.startFeeding());
       if (!accepted) {
         cancel();
         return;
@@ -171,5 +194,16 @@ export function createFeedingTable(
     scene.game.events.off(Phaser.Core.Events.BLUR, cancel);
     scene.game.events.off(Phaser.Core.Events.HIDDEN, cancel);
   });
-  return { select, cancel };
+  return {
+    select,
+    cancel,
+    get busy() {
+      return (
+        !!drag ||
+        !!departing ||
+        scene.tweens.isTweening(table) ||
+        (!!current && scene.tweens.isTweening(current.view))
+      );
+    },
+  };
 }

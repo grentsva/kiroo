@@ -160,6 +160,9 @@ export function createBall(
   });
   return {
     view: ball,
+    get busy() {
+      return !!dragging || speed !== 0;
+    },
     shadow,
     cancelInteraction: cancelDrag,
     stop,

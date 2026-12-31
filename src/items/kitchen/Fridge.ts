@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { createToggleSound } from "../../audio/effects";
 import { FOODS, type Food } from "./food";
 import { bindCatalogRow, placeCatalogPart } from "../../ui/CatalogRow";
 import { catalogLayout, TILE_STEP, VIEW_WIDTH } from "../../ui/toyCatalog";
@@ -28,8 +29,9 @@ export function createFridge(
   x: number,
   y: number,
   onToggle: (open: boolean) => void,
-  select: (food: Food) => void,
+  select: (food: Food, pointer?: Phaser.Input.Pointer) => void,
 ) {
+  const toggleSound = createToggleSound(scene, "fridge", 0.2);
   const closed = scene.add
     .image(x, y, "fridge-closed")
     .setOrigin(0, 1)
@@ -50,6 +52,7 @@ export function createFridge(
     .setInteractive()
     .setVisible(false);
   const panel = scene.add.container(0, 0).setDepth(5).setVisible(false);
+  overlay.once("destroy", toggleSound.destroy);
   function image(key: string, x: number, y: number, size: number) {
     const part = scene.add.image(x, y, key);
     part.setScale(size / Math.max(part.width, part.height));
@@ -104,9 +107,14 @@ export function createFridge(
         transition(false);
       else if (index !== undefined) transition(false, FOODS[index]);
     },
+    (index, pointer) => {
+      select(FOODS[index], pointer);
+      transition(false);
+    },
   );
   function transition(open: boolean, food?: Food) {
     ready = false;
+    toggleSound.play(open);
     if (open) {
       onToggle(true);
       overlay.setVisible(true);
@@ -127,7 +135,7 @@ export function createFridge(
         ready = open;
         if (!open) {
           panel.setVisible(false);
-          overlay.setVisible(false);
+          row.close();
           if (food) select(food);
           onToggle(false);
         }
@@ -138,6 +146,9 @@ export function createFridge(
     if (pointer.leftButtonDown() && !overlay.visible) transition(true);
   });
   return {
+    get busy() {
+      return overlay.visible;
+    },
     place(safe: Phaser.Geom.Rectangle) {
       row.reset();
       const camera = scene.cameras.main;

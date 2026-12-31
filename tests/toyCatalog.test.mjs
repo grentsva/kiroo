@@ -1,6 +1,39 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { catalogLayout, TILE_STEP, VIEW_WIDTH } from "../src/ui/toyCatalog.ts";
+import {
+  catalogGesture,
+  catalogLayout,
+  TILE_STEP,
+  VIEW_WIDTH,
+} from "../src/ui/toyCatalog.ts";
+
+test("Дрожание пальца не отменяет выбор, свайп блокирует вытягивание", () => {
+  const tap = catalogGesture("tap", 5, 6, 72);
+  assert.equal(tap, "tap");
+  const swipe = catalogGesture(tap, -35, 11, 20);
+  assert.equal(swipe, "scroll");
+  assert.equal(catalogGesture(swipe, 2, 130, 140), "scroll");
+});
+
+test("Перенос начинается только за краем ряда и сохраняется при возврате", () => {
+  for (const sign of [-1, 1]) {
+    const vertical = catalogGesture(
+      "tap",
+      6,
+      sign * 20,
+      (sign * TILE_STEP) / 2,
+    );
+    assert.equal(vertical, "vertical");
+    const drag = catalogGesture(
+      vertical,
+      10,
+      sign * 27,
+      sign * (TILE_STEP / 2 + 7),
+    );
+    assert.equal(drag, "drag");
+    assert.equal(catalogGesture(drag, 200, 0, 0), "drag");
+  }
+});
 
 test("Две игрушки центрируются, пустые поля не выбирают игрушку", () => {
   const layout = catalogLayout(2);

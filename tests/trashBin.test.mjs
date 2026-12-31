@@ -21,10 +21,33 @@ function setup() {
       this.texture.key = key;
     },
   };
-  const bin = createTrashBin({ add: { image: () => view } });
+  let toggles = 0;
+  const bin = createTrashBin(
+    {
+      add: {
+        image: (_x, _y, key) => {
+          view.setTexture(key);
+          return view;
+        },
+      },
+    },
+    () => toggles++,
+  );
   bin.place({ right: GAME_WIDTH, bottom: 768 });
-  return { bin, view };
+  return { bin, view, toggles: () => toggles };
 }
+
+test("Дрожание на границе урны не повторяет звук крышки", () => {
+  const { bin, view, toggles } = setup();
+  const x = view.x,
+    y = view.y - 134;
+  assert.equal(toggles(), 0);
+  for (const distance of [118, 121, 118, 125, 119]) bin.follow(x - distance, y);
+  assert.equal(toggles(), 1);
+  bin.follow(x - 140, y);
+  bin.close();
+  assert.equal(toggles(), 2);
+});
 
 test("Урна открывается заранее, принимает еду только над краем и закрывается при удалении", () => {
   const { bin, view } = setup();

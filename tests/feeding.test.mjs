@@ -2,6 +2,25 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { feedingPose } from "../src/characters/cat/feeding.ts";
 
+test("Три жевательных цикла образуют один непрерывный звуковой этап", () => {
+  const changes = [];
+  let previous;
+  for (let ms = 0; ms <= 3300; ms++) {
+    const stage = feedingPose(true, ms)?.stage;
+    if (stage !== previous) changes.push([ms, stage]);
+    previous = stage;
+  }
+  assert.deepEqual(changes, [
+    [0, "bite"],
+    [250, "chew"],
+    [2050, "lick"],
+    [2700, "happy"],
+    [3300, undefined],
+  ]);
+  assert.equal(feedingPose(false, 0).stage, "refuse");
+  assert.equal(feedingPose(false, 799).stage, "refuse");
+});
+
 test("После укуса идут три жевательных цикла, облизывание и улыбка", () => {
   const mouth = (ms) => feedingPose(true, ms)?.mouth;
 
