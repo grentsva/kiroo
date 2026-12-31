@@ -1,10 +1,12 @@
 import type { CatAnger } from "../characters/cat/CatAnger";
 import Phaser from "phaser";
 import type { PetState } from "../characters/shared/PetState";
-import { GAME_HEIGHT, GAME_WIDTH } from "../config/gameSize";
+import { BACKGROUND_WIDTH, GAME_HEIGHT, GAME_WIDTH } from "../config/gameSize";
 import { createRoom, preloadRoom } from "./room";
+import { fridgePosition, kitchenLayers } from "./kitchenLayout";
 import { createFridge, preloadFridge } from "../items/kitchen/Fridge";
 import { createFeedingTable } from "../items/kitchen/FeedingTable";
+import { createTrashBin } from "../items/kitchen/TrashBin";
 
 export class KitchenScene extends Phaser.Scene {
   constructor(
@@ -15,20 +17,36 @@ export class KitchenScene extends Phaser.Scene {
   }
   preload() {
     preloadRoom(this);
-    this.load.image("kitchen", "assets/rooms/kitchen/background.webp");
+    for (const name of [
+      "wall",
+      "floor",
+      "baseboard",
+      "trash-bin-closed",
+      "trash-bin-open",
+      ...Object.keys(kitchenLayers),
+    ]) {
+      this.load.image("kitchen-" + name, `assets/rooms/kitchen/${name}.webp`);
+    }
     preloadFridge(this);
-    this.load.image("stove", "assets/items/kitchen/stove.webp");
   }
   create() {
     const center = GAME_WIDTH / 2;
-    const background = this.add.image(center, GAME_HEIGHT / 2, "kitchen");
-    background.setScale(GAME_HEIGHT / background.height);
-    const floorY = 608;
-    // Пока что закомментировал пока не реализовано
-    // const stove = this.add
-    //   .image(GAME_WIDTH + 1, floorY, "stove")
-    //   .setOrigin(1, 1);
-    // stove.setScale(244 / stove.width);
+    const floorY = 534;
+    this.add
+      .image(center, 0, "kitchen-wall")
+      .setOrigin(0.5, 0)
+      .setDisplaySize(BACKGROUND_WIDTH, floorY);
+    this.add
+      .image(center, GAME_HEIGHT, "kitchen-floor")
+      .setOrigin(0.5, 1)
+      .setDisplaySize(BACKGROUND_WIDTH, GAME_HEIGHT - floorY);
+    this.add
+      .image(center, floorY, "kitchen-baseboard")
+      .setDisplaySize(BACKGROUND_WIDTH, 38);
+    for (const [name, { x, y, width }] of Object.entries(kitchenLayers)) {
+      const image = this.add.image(x, y, "kitchen-" + name).setOrigin(0.5, 1);
+      image.setScale(width / image.width);
+    }
     const pawsY = 608;
     const { cat, hud, layout } = createRoom(
       this,
@@ -37,11 +55,19 @@ export class KitchenScene extends Phaser.Scene {
       center,
       pawsY,
     );
-    const table = createFeedingTable(this, center, pawsY - 32, this.pet, cat);
+    const bin = createTrashBin(this);
+    const table = createFeedingTable(
+      this,
+      center,
+      pawsY - 32,
+      this.pet,
+      cat,
+      bin,
+    );
     const fridge = createFridge(
       this,
-      -120,
-      floorY,
+      fridgePosition.x,
+      fridgePosition.y,
       (open) => {
         hud.setVisible(!open);
         if (open) {
@@ -53,6 +79,7 @@ export class KitchenScene extends Phaser.Scene {
     );
     layout((safe) => {
       table.cancel();
+      bin.place(safe);
       fridge.place(safe);
     });
   }

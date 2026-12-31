@@ -3,10 +3,12 @@ import type { PetState } from "../../characters/shared/PetState";
 import type { Food } from "./food";
 import type { createCat } from "../../characters/cat/Cat";
 import { BITE_MS } from "../../characters/cat/feeding";
+import type { createTrashBin } from "./TrashBin";
 
 const TABLE_WIDTH = 370;
 const FOOD_SIZE = 88;
 const RETURN_MS = 220;
+const DROP_MS = 300;
 
 export function createFeedingTable(
   scene: Phaser.Scene,
@@ -14,6 +16,7 @@ export function createFeedingTable(
   top: number,
   pet: PetState,
   cat: ReturnType<typeof createCat>,
+  bin: ReturnType<typeof createTrashBin>,
 ) {
   const table = scene.add
     .image(x, top, "table")
@@ -23,7 +26,8 @@ export function createFeedingTable(
   table.setScale(TABLE_WIDTH / table.width);
   const y = top + 25;
   let current: { food: Food; view: Phaser.GameObjects.Image } | undefined;
-  let bite: Phaser.GameObjects.Image | undefined;
+  let departing:
+    { view: Phaser.GameObjects.Image; discarded: boolean } | undefined;
   let drag:
     { pointer: Phaser.Input.Pointer; dx: number; dy: number } | undefined;
 
@@ -49,7 +53,7 @@ export function createFeedingTable(
     current = { food, view };
     scene.tweens.add({ targets: view, alpha: 1, duration: 180 });
     view.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
-      if (drag || cat.feeding || !pointer.leftButtonDown()) return;
+      if (drag || departing || cat.feeding || !pointer.leftButtonDown()) return;
       cat.watchFood(view);
       scene.tweens.killTweensOf(view);
       view.setAlpha(1);
@@ -69,14 +73,31 @@ export function createFeedingTable(
     position(pointer);
   }
   function position(pointer: Phaser.Input.Pointer) {
-    if (!drag) return;
-    current?.view.setPosition(
+    if (!drag || !current) return;
+    current.view.setPosition(
       pointer.worldX + drag.dx,
       pointer.worldY + drag.dy,
     );
+    bin.follow(current.view.x, current.view.y);
+  }
+  function finish() {
+    if (!departing) return;
+    departing.view.destroy();
+    if (departing.discarded) {
+      cat.watchFood();
+      bin.close();
+    }
+    departing = undefined;
+  }
+  function stopAnimation() {
+    if (!departing) return;
+    scene.tweens.killTweensOf(departing.view);
+    finish();
   }
   function cancel() {
+    if (departing?.discarded) stopAnimation();
     if (!drag || !current) return;
+    bin.close();
     cat.watchFood();
     drag = undefined;
     scene.tweens.add({
@@ -94,45 +115,47 @@ export function createFeedingTable(
     if (!current || drag?.pointer !== pointer) return;
     position(pointer);
     const { food, view } = current;
-    if (pointer.wasCanceled || !cat.nearMouth(view.x, view.y)) {
+    if (pointer.wasCanceled) {
       cancel();
       return;
     }
-    const accepted = pet.addSatiety(food.satiety);
-    const mouth = cat.feed(accepted);
-    if (!accepted) {
-      cancel();
-      return;
+    const drop = bin.dropTarget(view.x, view.y);
+    let target = drop;
+    if (!target) {
+      bin.close();
+      if (!cat.nearMouth(view.x, view.y)) {
+        cancel();
+        return;
+      }
+      const accepted = pet.addSatiety(food.satiety);
+      target = cat.feed(accepted);
+      if (!accepted) {
+        cancel();
+        return;
+      }
     }
     drag = undefined;
     current = undefined;
-    bite = view.disableInteractive();
+    departing = { view: view.disableInteractive(), discarded: !!drop };
     scene.tweens.add({
       targets: view,
-      x: mouth.x,
-      y: mouth.y,
+      x: target.x,
+      y: target.y,
       scale: 0,
       alpha: 0,
-      duration: BITE_MS,
+      duration: drop ? DROP_MS : BITE_MS,
       ease: "Sine.In",
-      onComplete: () => {
-        view.destroy();
-        bite = undefined;
-      },
+      onComplete: finish,
     });
   }
   function preventTap() {
     // Событие сцены приходит после pointerdown на еде или котике вторым пальцем.
-    if (drag || cat.feeding) cat.cancelPress();
+    if (drag || departing || cat.feeding) cat.cancelPress();
   }
   scene.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_START, () => {
     cancel();
     cat.cancelFeeding();
-    if (bite) {
-      scene.tweens.killTweensOf(bite);
-      bite.destroy();
-      bite = undefined;
-    }
+    stopAnimation();
   });
   scene.input.on("pointerdown", preventTap);
   scene.input.on("pointermove", move);

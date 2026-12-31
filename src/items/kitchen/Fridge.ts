@@ -13,9 +13,14 @@ export function preloadFridge(scene: Phaser.Scene) {
     scene.load.image(key, "assets/items/kitchen/" + key + ".webp");
   for (const { id } of FOODS)
     scene.load.image(id, "assets/items/food/" + id + ".webp");
-  for (const key of ["panel", "tile-normal", "page-dot", "page-dot-active"])
+  for (const key of [
+    "button-close",
+    "panel",
+    "tile-normal",
+    "page-dot",
+    "page-dot-active",
+  ])
     scene.load.image("fridge-" + key, "assets/ui/fridge/" + key + ".webp");
-  scene.load.image("button-close", "assets/ui/toy-box/button-close.webp");
 }
 
 export function createFridge(
@@ -52,7 +57,7 @@ export function createFridge(
     return part;
   }
   const background = image("fridge-panel", 0, 0, WIDTH).setOrigin(0);
-  const close = image("button-close", WIDTH - 55, 55, 78);
+  const close = image("fridge-button-close", WIDTH - 55, 55, 78);
   const layout = catalogLayout(FOODS.length);
   const tiles = FOODS.map(({ id }) => [
     image("fridge-tile-normal", 0, ROW, 138),

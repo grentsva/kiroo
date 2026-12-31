@@ -5,14 +5,42 @@ import faceLayout from "../face-layout.json" with { type: "json" };
 
 // Ключ задаёт путь WebP, input — путь оригинала, если имена различаются.
 const assets = {
+  "ui/fridge/button-close": {},
   "ui/fridge/page-dot-active": {},
   "ui/fridge/page-dot": {},
   "ui/fridge/panel": {},
   "ui/fridge/tile-normal": {},
-  "rooms/kitchen/background": { quality: 94 },
+  "rooms/kitchen/wall": {},
+  "rooms/kitchen/floor": {},
+  "rooms/kitchen/baseboard": {},
+  "rooms/kitchen/window-frame": { width: 800 },
+  "rooms/kitchen/curtains": { width: 800 },
+  "rooms/kitchen/kitchen-unit": {},
+  "rooms/kitchen/range-hood": {},
+  "rooms/kitchen/shelf-long": {},
+  "rooms/kitchen/shelf-short": {},
+  "rooms/kitchen/trailing-plant": {},
+  "rooms/kitchen/heart-jar": {},
+  "rooms/kitchen/cookie-jar": {},
+  "rooms/kitchen/books": {},
+  "rooms/kitchen/flower-vase": {},
+  "rooms/kitchen/utensil-rail": {},
+  "rooms/kitchen/floor-plant": {},
+  "rooms/kitchen/cat-picture": {},
+  "rooms/kitchen/flower-picture": {},
+  "rooms/kitchen/trash-bin-closed": { width: 288 },
+  "rooms/kitchen/trash-bin-open": { width: 288 },
+  "rooms/kitchen/garden-day": {
+    crop: [302, 0, 1160, 825],
+    width: 800,
+    quality: 94,
+    // Контур проходит внутри деревянной части арки window-frame.
+    mask: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="569">
+      <path d="M64 511 V200 C144 -22 656 -22 736 200 V511 Z"/>
+    </svg>`),
+  },
   "items/kitchen/fridge-closed": {},
   "items/kitchen/fridge-open": {},
-  "items/kitchen/stove": {},
   "items/kitchen/table": {},
   "items/food/apple": {},
   "items/food/banana": {},
@@ -72,9 +100,10 @@ let inputBytes = 0;
 let outputBytes = 0;
 let inputPixels = 0;
 let outputPixels = 0;
-for (const [name, { input = name, crop, width, quality }] of Object.entries(
-  assets,
-)) {
+for (const [
+  name,
+  { input = name, crop, width, quality, mask },
+] of Object.entries(assets)) {
   const original = await readFile(
     resolve(import.meta.dirname, "../art/assets", input + ".png"),
   );
@@ -87,6 +116,7 @@ for (const [name, { input = name, crop, width, quality }] of Object.entries(
     image.extract({ left, top, width, height });
   }
   if (width) image.resize({ width, withoutEnlargement: true });
+  if (mask) image.composite([{ input: mask, blend: "dest-in" }]);
   await mkdir(dirname(output), { recursive: true });
   const result = await image
     .webp(
